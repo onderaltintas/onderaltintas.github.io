@@ -3,13 +3,38 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="icon" type="image/png" href="./favicon2.jpg">
-<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-<link rel="shortcut icon" href="/favicon.ico" />
-<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-<meta name="apple-mobile-web-app-title" content="n7k.be" />
 <title>n7k.be – Ne Yedik Be</title>
+<meta name="description" content="Ne yedik be? Evde yapılabilen, dengeli ve pratik tarif koleksiyonu: kuzu göbeği mantarı, İzmir tulumu, makarna, tatlı ve daha fazlası.">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
+
+<!-- Paylaşım önizlemesi (WhatsApp, Twitter, vb.) -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="tr_TR">
+<meta property="og:site_name" content="n7k.be">
+<meta property="og:title" content="n7k.be – Ne Yedik Be">
+<meta property="og:description" content="Evde yapılabilen, dengeli ve pratik tarif koleksiyonu.">
+<!-- TODO: Kendi kapak görselinle değiştir (en az 1200x630, mutlak URL şart) -->
+<meta property="og:image" content="https://onderaltintas.github.io/n7k.be/Mango-Sticky-Rice-Recipe/gorsel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+
+<!-- Favicon: site github.io/n7k.be altında olduğu için yollar göreli (./) -->
+<link rel="icon" type="image/png" href="./favicon-96x96.png" sizes="96x96">
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
+<link rel="shortcut icon" href="./favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="n7k.be">
+
+<!-- Eski ?shared=... paylaşım linkleri artık doğrudan tarif sayfasına yönlenir -->
+<script>
+(function () {
+  var s = new URLSearchParams(location.search).get('shared');
+  if (!s) return;
+  var map = {"Avokadolu-Scrambled-Egg-Havyarlı-Ekmek": "./Avokadolu-Scrambled-Egg-Havyarl%C4%B1-Ekmek/", "Mango-Sticky-Rice-Recipe": "./Mango-Sticky-Rice-Recipe/", "Pastırmalı-Tulum-Peynirli-Fırın-Domatesli-Sandviç": "./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-F%C4%B1r%C4%B1n-Domatesli-Sandvi%C3%A7/", "Çıtır-Halka-Kalamar-ve-Tarator-Sos": "./%C3%87%C4%B1t%C4%B1r-Halka-Kalamar-ve-Tarator-Sos/", "Wokta-Ananaslı-Sweet-Chili-Tavuk": "./Wokta-Ananasl%C4%B1-Sweet-Chili-Tavuk/", "Ananaslı-İzmir-Tulumlu-Tavuk-Dürüm": "./Ananasl%C4%B1-%C4%B0zmir-Tulumlu-Tavuk-D%C3%BCr%C3%BCm/", "Dolapta-Kalmış-Bagetle-İzmir-Tulumlu-Çırpılmış-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar": "./Dolapta-Kalm%C4%B1%C5%9F-Bagetle-%C4%B0zmir-Tulumlu-%C3%87%C4%B1rp%C4%B1lm%C4%B1%C5%9F-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/", "Bağışıklık-Destek-Salatası": "./Ba%C4%9F%C4%B1%C5%9F%C4%B1kl%C4%B1k-Destek-Salatas%C4%B1/", "Un-Helvası": "./Un-Helvas%C4%B1/", "Sushiler": "./Sushiler/", "Ucuz-Doyurucu-Az-Kalorili-Yemek": "./Ucuz-Doyurucu-Az-Kalorili-Yemek/", "Ton-Balıklı-Cevizli-Gökkuşağı-Salatası": "./Ton-Bal%C4%B1kl%C4%B1-Cevizli-G%C3%B6kku%C5%9Fa%C4%9F%C4%B1-Salatas%C4%B1/", "İzmir-Tulumlu-Gurme-Menü": "./%C4%B0zmir-Tulumlu-Gurme-Men%C3%BC/", "Pastırmalı-Tulum-Peynirli-Rulo": "./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-Rulo/", "Kuzu-Göbeği-Mantarlı-Ilık-Salata": "./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Il%C4%B1k-Salata/", "İzmir-Tulum-Ve-Labne-Dolgulu-Kuzu-Göbeği": "./%C4%B0zmir-Tulum-Ve-Labne-Dolgulu-Kuzu-G%C3%B6be%C4%9Fi/", "Kuzu-Göbeği-Mantarlı-Risotto": "./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Risotto/", "Kuzu-Göbeği-Mantarlı-Tagliatelle": "./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Tagliatelle/", "Kuzu-Göbeği-Mantarlı-Yumurta": "./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Yumurta/", "Kuzu-Göbeği-Mantarlı-ve-Üç-Peynirli-Şarküteri-Pizza": "./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-ve-%C3%9C%C3%A7-Peynirli-%C5%9Eark%C3%BCteri-Pizza/", "Şiveydiz": "./%C5%9Eiveydiz/", "Üç-Peynirli-Sıcak-Sandviç": "./%C3%9C%C3%A7-Peynirli-S%C4%B1cak-Sandvi%C3%A7/", "Pastırmalı-ve-Rokforlu-Taglietelle": "./Past%C4%B1rmal%C4%B1-ve-Rokforlu-Taglietelle/", "Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü": "./Kuzu-Ku%C5%9Fba%C5%9F%C4%B1l%C4%B1-ve-Rokforlu-Ekmek%C3%BCst%C3%BC/"};
+  if (map[s]) location.replace(map[s]);
+})();
+</script>
+
 <style>
 :root {
   --bg: #f6f5f2;
@@ -18,7 +43,25 @@
   --muted: #6e6e6e;
   --accent: #111111;
   --warm: #b55a2a;
+  --line: #e3e0d9;
+  --shadow: rgba(0,0,0,0.08);
+  --shadow-hover: rgba(0,0,0,0.15);
   --radius: 26px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171614;
+    --card: #242220;
+    --text: #f0eeea;
+    --muted: #a6a29a;
+    --accent: #f0eeea;
+    --warm: #e0885a;
+    --line: #38352f;
+    --shadow: rgba(0,0,0,0.4);
+    --shadow-hover: rgba(0,0,0,0.6);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -38,7 +81,6 @@ header {
   height: 80px;
   background: var(--bg);
   display: flex;
-  justify-content: space-between;
   align-items: center;
   padding: 0 40px;
   z-index: 1000;
@@ -48,99 +90,108 @@ header {
   font-size: 42px;
   font-weight: 800;
   letter-spacing: -1px;
+  color: inherit;
+  text-decoration: none;
 }
 
-.brand span {
-  color: var(--warm);
-}
+.brand span { color: var(--warm); }
 
-.nav-group {
-  display: flex;
-  gap: 10px;
-}
-
-.nav-btn {
-  background: var(--accent);
-  color: #fff;
-  border: none;
-  padding: 12px 22px;
-  border-radius: 999px;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.share-btn {
-  background: var(--warm);
-}
-
-.nav-btn.hidden {
-  display: none;
-}
-
-.container {
+main.container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 140px 20px 80px;
+  padding: 120px 20px 40px;
 }
+
+.search {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 0 32px;
+  padding: 14px 20px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+
+.search:focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 2px;
+}
+
 .recipe-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 36px;
 }
-.recipe-card {
+
+a.recipe-card {
+  display: block;
+  color: inherit;
+  text-decoration: none;
   background: var(--card);
   border-radius: var(--radius);
   overflow: hidden;
-  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
-  cursor: pointer;
+  box-shadow: 0 15px 40px var(--shadow);
   transition: transform .25s ease, box-shadow .25s ease;
 }
-.recipe-card:hover {
+
+a.recipe-card:hover {
   transform: translateY(-6px);
-  box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+  box-shadow: 0 25px 60px var(--shadow-hover);
 }
+
+a.recipe-card:focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 3px;
+}
+
 .recipe-image {
+  display: block;
   width: 100%;
   height: 220px;
-  background-size: cover;
-  background-position: center;
+  object-fit: cover;
 }
-.recipe-content {
-  padding: 28px;
-}
+
+.recipe-content { padding: 28px; }
+
 .recipe-content h2 {
   margin: 0 0 12px;
   font-size: 22px;
+  line-height: 1.25;
 }
+
 .recipe-content p {
   margin: 0;
   color: var(--muted);
   font-size: 15px;
+  line-height: 1.5;
 }
-.viewer {
-  position: fixed;
-  top: 80px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: none;
-  background: var(--bg);
-  z-index: 900;
+
+.empty {
+  margin: 40px 0;
+  color: var(--muted);
+  text-align: center;
 }
-.viewer iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-}
+
 footer {
   text-align: center;
   color: var(--muted);
   font-size: 14px;
-  margin-top: 60px;
+  padding: 20px 20px 60px;
 }
+
 @media (max-width: 768px) {
   header { padding: 0 20px; }
   .brand { font-size: 34px; }
+  main.container { padding-top: 110px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.recipe-card { transition: none; }
+  a.recipe-card:hover { transform: none; }
 }
 </style>
 </head>
@@ -148,157 +199,212 @@ footer {
 <body>
 
 <header>
-  <div class="brand">n7k<span>.be</span></div>
-  <div class="nav-group">
-    <button id="shareBtn" class="nav-btn share-btn hidden">Paylaş</button>
-    <button id="homeBtn" class="nav-btn hidden">Ana Sayfa</button>
-  </div>
+  <a class="brand" href="./" aria-label="n7k.be ana sayfa">n7k<span>.be</span></a>
 </header>
 
-<div class="container">
-  <div id="listView" class="recipe-list"></div>
-  <div id="viewer" class="viewer">
-    <iframe id="recipeFrame"></iframe>
+<main class="container">
+  <input class="search" id="search" type="search" placeholder="Tarif ara (ör. kuzu göbeği, tulum)" aria-label="Tarif ara" autocomplete="off">
+
+  <div id="listView" class="recipe-list">
+      <a class="recipe-card" href="./Avokadolu-Scrambled-Egg-Havyarl%C4%B1-Ekmek/">
+        <img class="recipe-image" src="./Avokadolu-Scrambled-Egg-Havyarl%C4%B1-Ekmek/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Avokadolu Scrambled Egg &amp; Havyarlı Ekmek</h2>
+          <p>Kremamsı yumurta, avokado tabanı ve soğuk havyar.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Mango-Sticky-Rice-Recipe/">
+        <img class="recipe-image" src="./Mango-Sticky-Rice-Recipe/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Mango Sticky Rice</h2>
+          <p>Michelin referanslı Tay tatlısı.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-F%C4%B1r%C4%B1n-Domatesli-Sandvi%C3%A7/">
+        <img class="recipe-image" src="./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-F%C4%B1r%C4%B1n-Domatesli-Sandvi%C3%A7/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Pastırmalı – Tulum Peynirli Fırın Domatesli Sandviç</h2>
+          <p>Yağ, tuz ve asit dengesi üzerine kurulu net sandviç.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./%C3%87%C4%B1t%C4%B1r-Halka-Kalamar-ve-Tarator-Sos/">
+        <img class="recipe-image" src="./%C3%87%C4%B1t%C4%B1r-Halka-Kalamar-ve-Tarator-Sos/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Çıtır Halka Kalamar &amp; Tarator Sos</h2>
+          <p>Kısa kızartılmış kalamar ve klasik tarator.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Wokta-Ananasl%C4%B1-Sweet-Chili-Tavuk/">
+        <img class="recipe-image" src="./Wokta-Ananasl%C4%B1-Sweet-Chili-Tavuk/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Wokta Ananaslı Sweet Chili Tavuk</h2>
+          <p>Yüksek ısıda mühürlenmiş, tatlı-acı dengeli wok yemeği.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Ananasl%C4%B1-%C4%B0zmir-Tulumlu-Tavuk-D%C3%BCr%C3%BCm/">
+        <img class="recipe-image" src="./Ananasl%C4%B1-%C4%B0zmir-Tulumlu-Tavuk-D%C3%BCr%C3%BCm/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Ananaslı ve İzmir Tulumlu Tavuk Dürüm</h2>
+          <p>Yüksek ateşte mühürlenen tavuk, kontrollü tatlılıkta ananas ve ölçülü İzmir tulumu ile dengeli bir dürüm.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Dolapta-Kalm%C4%B1%C5%9F-Bagetle-%C4%B0zmir-Tulumlu-%C3%87%C4%B1rp%C4%B1lm%C4%B1%C5%9F-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/">
+        <img class="recipe-image" src="./Dolapta-Kalm%C4%B1%C5%9F-Bagetle-%C4%B0zmir-Tulumlu-%C3%87%C4%B1rp%C4%B1lm%C4%B1%C5%9F-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Dolapta Kalmış Bagetle İzmir Tulumlu Çırpılmış Yumurta ve Dandik Dardanel Siyah Havyar</h2>
+          <p>Dolapta kalan bagetin üzerine İzmir tulumlu çırpılmış yumurta ve siyah havyar; az malzemeyle büyük keyif.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Ba%C4%9F%C4%B1%C5%9F%C4%B1kl%C4%B1k-Destek-Salatas%C4%B1/">
+        <img class="recipe-image" src="./Ba%C4%9F%C4%B1%C5%9F%C4%B1kl%C4%B1k-Destek-Salatas%C4%B1/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Bağışıklık Destek Salatası</h2>
+          <p>Grip döneminde vücudu yormadan, ferah ve dengeli beslenmek için asidite ve yağ oranı kontrollü bir salata.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Un-Helvas%C4%B1/">
+        <img class="recipe-image" src="./Un-Helvas%C4%B1/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Un Helvası</h2>
+          <p>Un, su, yağ, şeker başka malzeme istemeyen gariban tatlısı Un helvası, gece canınız tatlı isterse diye</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Sushiler/">
+        <img class="recipe-image" src="./Sushiler/genel_sushi.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Üç Lezzetli Sushi: Sıfırdan Yüze Detaylı Tarif</h2>
+          <p>Konserve ton balığı ve surimi kullanarak, ev ortamında gastronomik bir sushi deneyimi oluşturmanın teknik yolu.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Ucuz-Doyurucu-Az-Kalorili-Yemek/">
+        <img class="recipe-image" src="./Ucuz-Doyurucu-Az-Kalorili-Yemek/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Çok az kalorili, doyurucu, 150tl&#x27;den ucuz maliyetli yemek</h2>
+          <p>24 saatlik açlık sonrası mideyi yormayan, File Market ürünleriyle zenginleştirilmiş, maliyeti düşük ama besin değeri yüksek hibrit bir akşam öğünü.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Ton-Bal%C4%B1kl%C4%B1-Cevizli-G%C3%B6kku%C5%9Fa%C4%9F%C4%B1-Salatas%C4%B1/">
+        <img class="recipe-image" src="./Ton-Bal%C4%B1kl%C4%B1-Cevizli-G%C3%B6kku%C5%9Fa%C4%9F%C4%B1-Salatas%C4%B1/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Ton balıklı ve cevizli gökkuşağı salatası</h2>
+          <p>Omega-3 ve protein bakımından zengin, turşunun acısıyla dengelenmiş, tek öğün beslenmeye uygun doyurucu bir tarif.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./%C4%B0zmir-Tulumlu-Gurme-Men%C3%BC/">
+        <img class="recipe-image" src="./%C4%B0zmir-Tulumlu-Gurme-Men%C3%BC/genel_menu.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Ege Esintisi: İzmir Tulumlu Gurme Menü</h2>
+          <p>Yumurtalı taze makarnanın zengin dokusunun, keskin İzmir tulumu ve ferahlatıcı özel ayranla kusursuz uyumu.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-Rulo/">
+        <img class="recipe-image" src="./Past%C4%B1rmal%C4%B1-Tulum-Peynirli-Rulo/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Pastırmalı ve İzmir Tulumlu Rulo</h2>
+          <p>Pastırmanın yoğun lezzeti, tulum peynirinin tuzlu dokusu ve yeşil elmanın ferahlığı ile buluştuğu yüksek proteinli gurme atıştırmalık.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Il%C4%B1k-Salata/">
+        <img class="recipe-image" src="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Il%C4%B1k-Salata/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Göbeği Mantarlı Ilık Salata</h2>
+          <p>Tereyağında mühürlenmiş ılık kuzu göbeği mantarlarının, bebek roka tazeliği ve Grana Padano peynirinin kristalize dokusuyla eşsiz buluşması.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./%C4%B0zmir-Tulum-Ve-Labne-Dolgulu-Kuzu-G%C3%B6be%C4%9Fi/">
+        <img class="recipe-image" src="./%C4%B0zmir-Tulum-Ve-Labne-Dolgulu-Kuzu-G%C3%B6be%C4%9Fi/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>İzmir Tulum ve Labne Dolgulu Kuzu Göbeği</h2>
+          <p>Kuzu göbeği mantarının karakteristik topraksı tadının, İzmir tulumunun keskin aroması ve labnenin yumuşak dokusuyla harmanlandığı rafine bir lezzet.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Risotto/">
+        <img class="recipe-image" src="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Risotto/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Göbeği Mantarlı Risotto</h2>
+          <p>Arborio veya Carnaroli pirincinin nişastalı yapısının, kuzu göbeği mantarının derin topraksı kokusunu hapsederek sunduğu aromatik bir başyapıt.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Tagliatelle/">
+        <img class="recipe-image" src="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Tagliatelle/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Göbeği Mantarlı Tagliatelle</h2>
+          <p>Muğla coğrafyasının nadide kuzu göbeği mantarı, krema ve Grana Padano&#x27;nun fındıksı aromasıyla buluşan üst segment bir makarna deneyimi.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Yumurta/">
+        <img class="recipe-image" src="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-Yumurta/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Göbeği Mantarlı Yumurta</h2>
+          <p>Ege mutfağının bahar müjdecisi kuzu göbeği mantarının, taze sarımsak ve sızma zeytinyağı ile buluştuğu, lezzet derinliği yüksek bir sabah klasiği.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-ve-%C3%9C%C3%A7-Peynirli-%C5%9Eark%C3%BCteri-Pizza/">
+        <img class="recipe-image" src="./Kuzu-G%C3%B6be%C4%9Fi-Mantarl%C4%B1-ve-%C3%9C%C3%A7-Peynirli-%C5%9Eark%C3%BCteri-Pizza/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Göbeği Mantarlı ve Üç Peynirli Şarküteri Pizza</h2>
+          <p>Kuzu göbeği mantarı, üç peynir ve şarküteri lezzetlerinin tek pizzada buluştuğu sofistike bir tarif.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./%C5%9Eiveydiz/">
+        <img class="recipe-image" src="./%C5%9Eiveydiz/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Şiveydiz - Annem yaptı</h2>
+          <p>Gaziantep mutfağının en özel şifa kaynaklarından biri; kuzu eti, taze sarımsak ve süzme yoğurdun muazzam birlikteliği.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./%C3%9C%C3%A7-Peynirli-S%C4%B1cak-Sandvi%C3%A7/">
+        <img class="recipe-image" src="./%C3%9C%C3%A7-Peynirli-S%C4%B1cak-Sandvi%C3%A7/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Gurme Üç Peynirli Sıcak Sandviç</h2>
+          <p>Rokforun keskinliği, Gouda&#x27;nın gövdesi ve eski kaşarın yoğunluğuyla, tavada kapak altında pişen sofistike bir lezzet şöleni..</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Past%C4%B1rmal%C4%B1-ve-Rokforlu-Taglietelle/">
+        <img class="recipe-image" src="./Past%C4%B1rmal%C4%B1-ve-Rokforlu-Taglietelle/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Pastırmalı ve Rokforlu Tagliatelle</h2>
+          <p>Krema kullanılmadan, makarnanın kendi nişastalı suyuyla bağlanan; rokforun keskin karakterinin, pastırmanın isli tuzu ve cevizin çıtırlığı ile dengelendiği sofistike bir tabak.</p>
+        </div>
+      </a>
+      <a class="recipe-card" href="./Kuzu-Ku%C5%9Fba%C5%9F%C4%B1l%C4%B1-ve-Rokforlu-Ekmek%C3%BCst%C3%BC/">
+        <img class="recipe-image" src="./Kuzu-Ku%C5%9Fba%C5%9F%C4%B1l%C4%B1-ve-Rokforlu-Ekmek%C3%BCst%C3%BC/gorsel.jpg" alt="" width="600" height="220" loading="lazy" decoding="async">
+        <div class="recipe-content">
+          <h2>Kuzu Kuşbaşılı ve Rokforlu Ekmeküstü.</h2>
+          <p>Ekşi mayalı çıtır baget üzerinde; mühürlenmiş kuzu kuşbaşı, karamelize soğan, domates ve rokfor peynirinin dengeli buluşması.</p>
+        </div>
+      </a>
   </div>
-  <footer>
-    Ne yedik be • Tarif koleksiyonu
-    <div style="margin-top: 15px; opacity: 0.5; filter: grayscale(100%);">
-      <a href='https://free-hit-counters.net/'>Free-Hit-Counters.net</a> 
-      <script type='text/javascript' src='https://www.freevisitorcounters.com/auth.php?id=5747332b0b9e43c42220ad5b639fae9fd6ea6a41'></script>
-      <script type="text/javascript" src="https://www.freevisitorcounters.com/en/home/counter/1489840/t/3"></script>
-    </div>
-  </footer>
-</div>
+  <p id="empty" class="empty" hidden>Bu aramayla eşleşen tarif yok. Başka bir kelime dene.</p>
+</main>
+
+<footer>
+  Ne yedik be • Tarif koleksiyonu
+  <!--
+    Ziyaretçi sayacı: GoatCounter (ücretsiz, çerezsiz) için goatcounter.com'da kayıt ol,
+    KOD kısmını kendi site kodunla değiştirip yorumu kaldır:
+    <script data-goatcounter="https://KOD.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  -->
+</footer>
 
 <script>
-const recipes = [
-  { title: "Avokadolu Scrambled Egg & Havyarlı Ekmek", desc: "Kremamsı yumurta, avokado tabanı ve soğuk havyar.", path: "/Avokadolu-Scrambled-Egg-Havyarlı-Ekmek/", image: "./Avokadolu-Scrambled-Egg-Havyarlı-Ekmek/gorsel.jpg" },
-  { title: "Mango Sticky Rice", desc: "Michelin referanslı Tay tatlısı.", path: "/Mango-Sticky-Rice-Recipe/", image: "./Mango-Sticky-Rice-Recipe/gorsel.jpg" },
-  { title: "Pastırmalı – Tulum Peynirli Fırın Domatesli Sandviç", desc: "Yağ, tuz ve asit dengesi üzerine kurulu net sandviç.", path: "/Pastırmalı-Tulum-Peynirli-Fırın-Domatesli-Sandviç/", image: "./Pastırmalı-Tulum-Peynirli-Fırın-Domatesli-Sandviç/gorsel.jpg" },
-  { title: "Çıtır Halka Kalamar & Tarator Sos", desc: "Kısa kızartılmış kalamar ve klasik tarator.", path: "/Çıtır-Halka-Kalamar-ve-Tarator-Sos/", image: "./Çıtır-Halka-Kalamar-ve-Tarator-Sos/gorsel.jpg" },
-  { title: "Wokta Ananaslı Sweet Chili Tavuk", desc: "Yüksek ısıda mühürlenmiş, tatlı-acı dengeli wok yemeği.", path: "/Wokta-Ananaslı-Sweet-Chili-Tavuk/", image: "./Wokta-Ananaslı-Sweet-Chili-Tavuk/gorsel.jpg" },
-  { title: "Ananaslı ve İzmir Tulumlu Tavuk Dürüm", desc: "Yüksek ateşte mühürlenen tavuk, kontrollü tatlılıkta ananas ve ölçülü İzmir tulumu ile dengeli bir dürüm.", path: "/Ananaslı-İzmir-Tulumlu-Tavuk-Dürüm/", image: "./Ananaslı-İzmir-Tulumlu-Tavuk-Dürüm/gorsel.jpg" },
-  { title: "Dolapta Kalmış Bagetle İzmir Tulumlu Çırpılmış Yumurta ve Dandik Dardanel Siyah Havyar", desc: "Yüksek ateşte mühürlenen tavuk,kontrollü tatlılıkta ananas ve ölçülü İzmir tulumu ile dengeli bir dürüm.", path: "/Dolapta-Kalmış-Bagetle-İzmir-Tulumlu-Çırpılmış-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/", image: "./Dolapta-Kalmış-Bagetle-İzmir-Tulumlu-Çırpılmış-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/gorsel.jpg" },
-  { title: "Bağışıklık Destek Salatası", desc: "Grip döneminde vücudu yormadan, ferah ve dengeli beslenmek için asidite ve yağ oranı kontrollü bir salata.", path: "/Bağışıklık-Destek-Salatası/", image: "./Bağışıklık-Destek-Salatası/gorsel.jpg" },
-  { title: "Un Helvası", desc: "Un, su, yağ, şeker başka malzeme istemeyen gariban tatlısı Un helvası, gece canınız tatlı isterse diye", path: "/Un-Helvası/", image: "./Un-Helvası/gorsel.jpg" },
-  { title: "Üç Lezzetli Sushi: Sıfırdan Yüze Detaylı Tarif", desc: "Konserve ton balığı ve surimi kullanarak, ev ortamında gastronomik bir sushi deneyimi oluşturmanın teknik yolu.", path: "/Sushiler/", image: "./Sushiler/genel_sushi.jpg" },
-  { title: "Çok az kalorili, doyurucu, 150tl'den ucuz maliyetli yemek", desc: "24 saatlik açlık sonrası mideyi yormayan, File Market ürünleriyle zenginleştirilmiş, maliyeti düşük ama besin değeri yüksek hibrit bir akşam öğünü.", path: "/Ucuz-Doyurucu-Az-Kalorili-Yemek/", image: "./Ucuz-Doyurucu-Az-Kalorili-Yemek/gorsel.jpg" },
-  { title: "Ton balıklı ve cevizli gökkuşağı salatası", desc: "Omega-3 ve protein bakımından zengin, turşunun acısıyla dengelenmiş, tek öğün beslenmeye uygun doyurucu bir tarif.", path: "/Ton-Balıklı-Cevizli-Gökkuşağı-Salatası/", image: "./Ton-Balıklı-Cevizli-Gökkuşağı-Salatası/gorsel.jpg" },
-  { title: "Ege Esintisi: İzmir Tulumlu Gurme Menü", desc: "Yumurtalı taze makarnanın zengin dokusunun, keskin İzmir tulumu ve ferahlatıcı özel ayranla kusursuz uyumu.", path: "/İzmir-Tulumlu-Gurme-Menü/", image: "./İzmir-Tulumlu-Gurme-Menü/genel_menu.jpg" },
-  { title: "Pastırmalı ve İzmir Tulumlu Rulo", desc: "Pastırmanın yoğun lezzeti, tulum peynirinin tuzlu dokusu ve yeşil elmanın ferahlığı ile buluştuğu yüksek proteinli gurme atıştırmalık.", path: "/Pastırmalı-Tulum-Peynirli-Rulo/", image: "./Pastırmalı-Tulum-Peynirli-Rulo/gorsel.jpg" },
-  { title: "Kuzu Göbeği Mantarlı Ilık Salata", desc: "Tereyağında mühürlenmiş ılık kuzu göbeği mantarlarının, bebek roka tazeliği ve Grana Padano peynirinin kristalize dokusuyla eşsiz buluşması.", path: "/Kuzu-Göbeği-Mantarlı-Ilık-Salata/", image: "./Kuzu-Göbeği-Mantarlı-Ilık-Salata/gorsel.jpg" },
-  { title: "İzmir Tulum ve Labne Dolgulu Kuzu Göbeği", desc: "Kuzu göbeği mantarının karakteristik topraksı tadının, İzmir tulumunun keskin aroması ve labnenin yumuşak dokusuyla harmanlandığı rafine bir lezzet.", path: "/İzmir-Tulum-Ve-Labne-Dolgulu-Kuzu-Göbeği/", image: "./İzmir-Tulum-Ve-Labne-Dolgulu-Kuzu-Göbeği/gorsel.jpg" },
-  { title: "Kuzu Göbeği Mantarlı Risotto", desc: "Arborio veya Carnaroli pirincinin nişastalı yapısının, kuzu göbeği mantarının derin topraksı kokusunu hapsederek sunduğu aromatik bir başyapıt.", path: "/Kuzu-Göbeği-Mantarlı-Risotto/", image: "./Kuzu-Göbeği-Mantarlı-Risotto/gorsel.jpg" },
-  { title: "Kuzu Göbeği Mantarlı Tagliatelle", desc: "Muğla coğrafyasının nadide kuzu göbeği mantarı, krema ve Grana Padano'nun fındıksı aromasıyla buluşan üst segment bir makarna deneyimi.", path: "/Kuzu-Göbeği-Mantarlı-Tagliatelle/", image: "./Kuzu-Göbeği-Mantarlı-Tagliatelle/gorsel.jpg" },
-  { title: "Kuzu Göbeği Mantarlı Yumurta", desc: "Ege mutfağının bahar müjdecisi kuzu göbeği mantarının, taze sarımsak ve sızma zeytinyağı ile buluştuğu, lezzet derinliği yüksek bir sabah klasiği.", path: "/Kuzu-Göbeği-Mantarlı-Yumurta/", image: "./Kuzu-Göbeği-Mantarlı-Yumurta/gorsel.jpg" },
-  { title: "Kuzu Göbeği Mantarlı Yumurta", desc: "Ege mutfağının bahar müjdecisi kuzu göbeği mantarının, taze sarımsak ve sızma zeytinyağı ile buluştuğu, lezzet derinliği yüksek bir sabah klasiği.", path: "/Kuzu-Göbeği-Mantarlı-ve-Üç-Peynirli-Şarküteri-Pizza/", image: "./Kuzu-Göbeği-Mantarlı-ve-Üç-Peynirli-Şarküteri-Pizza/gorsel.jpg" },
-  { title: "Şiveydiz - Annem yaptı", desc: "Gaziantep mutfağının en özel şifa kaynaklarından biri; kuzu eti, taze sarımsak ve süzme yoğurdun muazzam birlikteliği.", path: "/Şiveydiz/", image: "./Şiveydiz/gorsel.jpg" },
-  { title: "Gurme Üç Peynirli Sıcak Sandviç", desc: "Rokforun keskinliği, Gouda'nın gövdesi ve eski kaşarın yoğunluğuyla, tavada kapak altında pişen sofistike bir lezzet şöleni..", path: "/Üç-Peynirli-Sıcak-Sandviç/", image: "./Üç-Peynirli-Sıcak-Sandviç/gorsel.jpg" },
-  { title: "Pastırmalı ve Rokforlu Taglietelle", desc: "Krema kullanılmadan, makarnanın kendi nişastalı suyuyla bağlanan; rokforun keskin karakterinin, pastırmanın isli tuzu ve cevizin çıtırlığı ile dengelendiği sofistike bir tabak.", path: "/Pastırmalı-ve-Rokforlu-Taglietelle/", image: "./Pastırmalı-ve-Rokforlu-Taglietelle/gorsel.jpg" },
-  { title: "Kuzu Kuşbaşılı ve Rokforlu Ekmeküstü.", desc: "Ekşi mayalı çıtır baget üzerinde; mühürlenmiş kuzu kuşbaşı, karamelize soğan, domates ve rokfor peynirinin dengeli buluşması.", path: "/Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/", image: "./Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/gorsel.jpg" }
-];
+// Türkçe karakterleri ve büyük/küçük harfi yok sayan basit arama
+const norm = s => s.toLocaleLowerCase('tr').replace(/ı/g, 'i').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-const listView = document.getElementById("listView");
-const viewer = document.getElementById("viewer");
-const frame = document.getElementById("recipeFrame");
-const homeBtn = document.getElementById("homeBtn");
-const shareBtn = document.getElementById("shareBtn");
+const cards = [...document.querySelectorAll('.recipe-card')];
+const index = cards.map(c => norm(c.textContent));
+const empty = document.getElementById('empty');
 
-let currentRecipePath = "";
-
-function renderList() {
-  listView.innerHTML = "";
-  recipes.forEach(r => {
-    const card = document.createElement("div");
-    card.className = "recipe-card";
-    card.innerHTML = `
-      <div class="recipe-image" style="background-image:url('${r.image}')"></div>
-      <div class="recipe-content">
-        <h2>${r.title}</h2>
-        <p>${r.desc}</p>
-      </div>
-    `;
-    card.onclick = () => openRecipe(r.path, true);
-    listView.appendChild(card);
+document.getElementById('search').addEventListener('input', e => {
+  const q = norm(e.target.value.trim());
+  let shown = 0;
+  cards.forEach((c, i) => {
+    const hit = !q || index[i].includes(q);
+    c.hidden = !hit;
+    if (hit) shown++;
   });
-}
-
-function openRecipe(path, pushToHistory = true) {
-  currentRecipePath = path;
-  frame.src = "." + path + "index.html";
-  listView.style.display = "none";
-  viewer.style.display = "block";
-  homeBtn.classList.remove("hidden");
-  shareBtn.classList.remove("hidden");
-
-  if (pushToHistory) {
-    const slug = path.replace(/\//g, '');
-    const newUrl = `${window.location.origin}${window.location.pathname}?shared=${slug}`;
-    window.history.pushState({ path: path }, '', newUrl);
-  }
-}
-
-function goHome(pushToHistory = true) {
-  frame.src = "";
-  viewer.style.display = "none";
-  listView.style.display = "grid";
-  homeBtn.classList.add("hidden");
-  shareBtn.classList.add("hidden");
-
-  if (pushToHistory) {
-    const url = new URL(window.location);
-    url.searchParams.delete('shared');
-    window.history.pushState({}, '', url.pathname);
-  }
-}
-
-function copyShareLink() {
-  const slug = currentRecipePath.replace(/\//g, '');
-  const shareUrl = `${window.location.origin}${window.location.pathname}?shared=${slug}`;
-  
-  navigator.clipboard.writeText(shareUrl).then(() => {
-    const originalText = shareBtn.innerText;
-    shareBtn.innerText = "Kopyalandı!";
-    setTimeout(() => {
-      shareBtn.innerText = originalText;
-    }, 2000);
-  });
-}
-
-// Tarayıcı geri tuşu kontrolü
-window.addEventListener('popstate', (event) => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const sharedRecipe = urlParams.get('shared');
-  
-  if (sharedRecipe) {
-    const recipe = recipes.find(r => r.path.includes(sharedRecipe));
-    if (recipe) {
-      openRecipe(recipe.path, false);
-    } else {
-      goHome(false);
-    }
-  } else {
-    goHome(false);
-  }
+  empty.hidden = shown > 0;
 });
-
-// Sayfa yüklendiğinde parametre kontrolü
-window.addEventListener('DOMContentLoaded', () => {
-  const urlParams = new URLSearchParams(window.location.search);
-  const sharedRecipe = urlParams.get('shared');
-  
-  if (sharedRecipe) {
-    const recipe = recipes.find(r => r.path.includes(sharedRecipe));
-    if (recipe) {
-      openRecipe(recipe.path, false);
-    }
-  }
-});
-
-homeBtn.addEventListener("click", () => goHome(true));
-shareBtn.addEventListener("click", copyShareLink);
-
-renderList();
 </script>
 
 </body>
