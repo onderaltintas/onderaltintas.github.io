@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Prizma Sayfa</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: #1e293b;
+  }
+
+  .scene {
+    width: 100vw;
+    height: 100vh;
+    perspective: 1200px;
+    overflow: hidden;
+  }
+
+  .prism {
+    width: 100%;
+    height: 100%;
+    position: relative;
+    transform-style: preserve-3d;
+  }
+
+  .face {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: #ffffff;
+    border: 2px solid #cbd5e1;
+    box-shadow: inset 0 0 24px rgba(100, 116, 139, 0.14), 0 8px 24px rgba(15, 23, 42, 0.1);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 4rem 6rem;
+    user-select: none;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 1.5rem;
+  }
+
+  .logo {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #0f172a;
+  }
+
+  .page-indicator {
+    font-size: 0.875rem;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+  }
+
+  main {
+    max-width: 760px;
+    margin: auto 0;
+  }
+
+  h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: #0f172a;
+    margin-bottom: 1.5rem;
+  }
+
+  p {
+    font-size: 1.125rem;
+    line-height: 1.75;
+    color: #475569;
+    margin-bottom: 1.5rem;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+    margin-top: 2rem;
+  }
+
+  .card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    padding: 1.5rem;
+    border-radius: 8px;
+  }
+
+  .card h3 {
+    font-size: 1.1rem;
+    color: #0f172a;
+    margin-bottom: 0.5rem;
+  }
+
+  .card p {
+    font-size: 0.95rem;
+    margin-bottom: 0;
+  }
+
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 1.5rem;
+    font-size: 0.875rem;
+    color: #64748b;
+    min-height: 3.2rem;
+  }
+
+  .footer-hint-placeholder {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+  }
+
+  .footer-hint-placeholder.visible {
+    opacity: 1;
+  }
+
+  /* Tutorial Katmanı */
+  .tutorial-guide {
+    position: fixed;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    padding: 1.25rem 1.75rem;
+    border-radius: 16px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.15);
+    top: 50%;
+    left: 50%;
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      top 0.65s cubic-bezier(0.25, 0.8, 0.25, 1),
+      left 0.65s cubic-bezier(0.25, 0.8, 0.25, 1),
+      transform 0.65s cubic-bezier(0.25, 0.8, 0.25, 1),
+      opacity 0.55s ease;
+  }
+
+  .tutorial-guide.active {
+    opacity: 1;
+  }
+
+  .tutorial-guide.collapsing {
+    transform: translate3d(-50%, -50%, 0) scale(0.35);
+    opacity: 0;
+  }
+
+  .tutorial-keys {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .key-cap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    background: #ffffff;
+    border: 2px solid #94a3b8;
+    border-bottom-width: 4px;
+    border-radius: 10px;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: #0f172a;
+    transition: all 0.2s ease;
+  }
+
+  .key-cap.blink {
+    background: #0f172a;
+    color: #ffffff;
+    border-color: #0f172a;
+    transform: translateY(2px);
+    border-bottom-width: 2px;
+    box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.15);
+  }
+
+  .tutorial-text {
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: #334155;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 768px) {
+    .face {
+      padding: 2rem;
+    }
+    h1 {
+      font-size: 2rem;
+    }
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="tutorial-guide" id="tutorialGuide">
+  <div class="tutorial-keys">
+    <span class="key-cap" id="keyLeft">←</span>
+    <span class="key-cap" id="keyRight">→</span>
+  </div>
+  <span class="tutorial-text">Gezinmek için yön tuşlarını kullanın</span>
+</div>
+
+<div class="scene" id="scene">
+  <div class="prism" id="prism">
+
+    <div class="face">
+      <header>
+        <div class="logo">STUDIO / 01</div>
+        <div class="page-indicator">01 / 04 — Ana Sayfa</div>
+      </header>
+      <main>
+        <h1>Modern Dijital Deneyimler Tasarlıyoruz</h1>
+        <p>Kullanıcı odaklı arayüzler, yüksek performanslı web mimarileri ve ölçeklenebilir yazılım çözümleriyle markanızı geleceğe taşıyoruz.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Arayüz Tasarımı</h3>
+            <p>Sade, erişilebilir ve dönüşüm odaklı kullanıcı deneyimi kurguları.</p>
+          </div>
+          <div class="card">
+            <h3>Sistem Mimarisi</h3>
+            <p>Hızlı, güvenli ve modüler altyapı geliştirme süreçleri.</p>
+          </div>
+        </div>
+      </main>
+      <footer>
+        <span class="footer-hint-placeholder" id="hintTarget0">Gezinmek için ← ve → yön tuşlarını kullanın</span>
+        <span>Ana Sayfa</span>
+      </footer>
+    </div>
+
+    <div class="face">
+      <header>
+        <div class="logo">STUDIO / 01</div>
+        <div class="page-indicator">02 / 04 — Hakkımızda</div>
+      </header>
+      <main>
+        <h1>Disiplinlerarası Yaklaşım ve Mühendislik</h1>
+        <p>Farklı sektörlerdeki kurumlar için karmaşık problemleri yalın dijital ürünlere dönüştürüyoruz. Her projede kod kalitesini ve görsel tutarlılığı ön planda tutuyoruz.</p>
+        <p>Ekibimiz ürün stratejistleri, arayüz tasarımcıları ve yazılım geliştiricilerden oluşmaktadır.</p>
+      </main>
+      <footer>
+        <span class="footer-hint-placeholder visible">Gezinmek için ← ve → yön tuşlarını kullanın</span>
+        <span>Hakkımızda</span>
+      </footer>
+    </div>
+
+    <div class="face">
+      <header>
+        <div class="logo">STUDIO / 01</div>
+        <div class="page-indicator">03 / 04 — Projeler</div>
+      </header>
+      <main>
+        <h1>Seçilmiş Çalışmalar ve Vaka Analizleri</h1>
+        <p>Finans, e-ticaret ve veri analitiği alanlarında geliştirilen projelerden öne çıkan başlıklar.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>FinTech Paneli</h3>
+            <p>Gerçek zamanlı veri akışı sağlayan kurumsal varlık yönetim platformu.</p>
+          </div>
+          <div class="card">
+            <h3>Bulut Depolama Arayüzü</h3>
+            <p>Düşük gecikmeli dosya önizleme ve ekip içi yetkilendirme sistemi.</p>
+          </div>
+        </div>
+      </main>
+      <footer>
+        <span class="footer-hint-placeholder visible">Gezinmek için ← ve → yön tuşlarını kullanın</span>
+        <span>Projeler</span>
+      </footer>
+    </div>
+
+    <div class="face">
+      <header>
+        <div class="logo">STUDIO / 01</div>
+        <div class="page-indicator">04 / 04 — İletişim</div>
+      </header>
+      <main>
+        <h1>Yeni Bir Proje Başlatalım</h1>
+        <p>Teknik danışmanlık almak veya yeni bir ürün geliştirmek için doğrudan iletişime geçebilirsiniz.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>E-Posta</h3>
+            <p>merhaba@studio01.example.com</p>
+          </div>
+          <div class="card">
+            <h3>Konum</h3>
+            <p>Çankaya, Ankara — Türkiye</p>
+          </div>
+        </div>
+      </main>
+      <footer>
+        <span class="footer-hint-placeholder visible">Gezinmek için ← ve → yön tuşlarını kullanın</span>
+        <span>İletişim</span>
+      </footer>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const scene = document.getElementById('scene');
+  const prism = document.getElementById('prism');
+  const faces = document.querySelectorAll('.face');
+  const tutorialGuide = document.getElementById('tutorialGuide');
+  const keyLeft = document.getElementById('keyLeft');
+  const keyRight = document.getElementById('keyRight');
+  const hintTarget0 = document.getElementById('hintTarget0');
+
+  let currentAngle = 0;
+  let radius = 0;
+  let isIntroPlaying = true;
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function updateDimensions() {
+    const width = window.innerWidth;
+    radius = width / 2;
+
+    scene.style.perspective = `${width * 1.5}px`;
+
+    faces.forEach((face, index) => {
+      const rotateY = index * 90;
+      face.style.transform = `rotateY(${rotateY}deg) translate3d(0px, 0px, ${radius}px)`;
+    });
+
+    if (!isIntroPlaying) {
+      updatePrismTransform(false);
+    }
+  }
+
+  function updatePrismTransform(animate = true, duration = 0.6) {
+    prism.style.transition = animate ? `transform ${duration}s cubic-bezier(0.25, 0.8, 0.25, 1)` : 'none';
+    prism.style.transform = `translate3d(0px, 0px, ${-radius}px) rotateY(${currentAngle}deg)`;
+  }
+
+  async function blinkKey(keyEl, times = 2) {
+    for (let i = 0; i < times; i++) {
+      keyEl.classList.add('blink');
+      await wait(160);
+      keyEl.classList.remove('blink');
+      await wait(140);
+    }
+  }
+
+  async function playIntroAndTutorial() {
+    const width = window.innerWidth;
+    radius = width / 2;
+    scene.style.perspective = `${width * 1.5}px`;
+
+    faces.forEach((face, index) => {
+      const rotateY = index * 90;
+      face.style.transform = `rotateY(${rotateY}deg) translate3d(0px, 0px, ${radius}px)`;
+    });
+
+    prism.style.transition = 'none';
+    prism.style.transform = `translate3d(0px, 0px, ${-radius * 4.5}px) rotateY(-360deg)`;
+
+    prism.getBoundingClientRect();
+
+    await wait(50);
+    prism.style.transition = 'transform 1.5s cubic-bezier(0.16, 1, 0.3, 1)';
+    prism.style.transform = `translate3d(0px, 0px, ${-radius}px) rotateY(0deg)`;
+
+    await wait(1600);
+
+    tutorialGuide.classList.add('active');
+    await wait(450);
+
+    await blinkKey(keyRight, 2);
+    currentAngle -= 90;
+    updatePrismTransform(true, 0.7);
+    await wait(850);
+
+    await blinkKey(keyLeft, 2);
+    currentAngle += 90;
+    updatePrismTransform(true, 0.7);
+    await wait(850);
+
+    const footerRect = hintTarget0.parentElement.getBoundingClientRect();
+    const hintRect = hintTarget0.getBoundingClientRect();
+    tutorialGuide.style.left = `${hintRect.left + hintRect.width / 2}px`;
+    tutorialGuide.style.top = `${footerRect.top + footerRect.height / 2}px`;
+    tutorialGuide.classList.remove('active');
+    tutorialGuide.classList.add('collapsing');
+
+    await wait(350);
+    hintTarget0.classList.add('visible');
+
+    await wait(350);
+    tutorialGuide.remove();
+    isIntroPlaying = false;
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (isIntroPlaying) return;
+
+    if (e.key === 'ArrowRight') {
+      currentAngle -= 90;
+      updatePrismTransform(true);
+    } else if (e.key === 'ArrowLeft') {
+      currentAngle += 90;
+      updatePrismTransform(true);
+    }
+  });
+
+  window.addEventListener('resize', updateDimensions);
+
+  playIntroAndTutorial();
+</script>
+
+</body>
+</html>
