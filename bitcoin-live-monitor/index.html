@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BTC Canlı Takip & Fiyat Alarmı</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @keyframes strobePulse {
+            0%, 100% {
+                box-shadow: inset 0 0 0 14px rgba(245, 158, 11, 0.95), inset 0 0 80px rgba(245, 158, 11, 0.45);
+                background-color: rgba(245, 158, 11, 0.08);
+            }
+            50% {
+                box-shadow: inset 0 0 0 18px rgba(239, 68, 68, 0.98), inset 0 0 110px rgba(239, 68, 68, 0.55);
+                background-color: rgba(239, 68, 68, 0.14);
+            }
+        }
+        .visual-alarm-strobe {
+            animation: strobePulse 0.65s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+    <!-- Tam Ekran Yüksek Kontrastlı Görsel Alarm Çerçevesi ve Uyarı Modalı -->
+    <div id="visual-alarm-overlay" class="fixed inset-0 z-50 hidden pointer-events-none flex items-center justify-center p-4">
+        <!-- Tam ekran yanıp sönen kenarlık katmanı -->
+        <div id="visual-strobe-layer" class="fixed inset-0 visual-alarm-strobe pointer-events-none"></div>
+
+        <!-- Merkez Yüksek Kontrastlı Uyarı Kartı -->
+        <div id="visual-alarm-card" class="pointer-events-auto relative max-w-lg w-full bg-slate-950 border-4 border-amber-400 rounded-3xl p-6 sm:p-8 shadow-[0_0_80px_rgba(245,158,11,0.65)] text-center space-y-5">
+            <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-amber-400 text-slate-950 mx-auto animate-bounce">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                </svg>
+            </div>
+
+            <div class="space-y-1.5">
+                <span id="modal-alarm-badge" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-widest bg-amber-400 text-slate-950">
+                    FİYAT ALARMI TETİKLENDİ
+                </span>
+                <h2 id="modal-alarm-title" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight pt-1">
+                    Bitcoin Hedef Fiyata Ulaştı!
+                </h2>
+            </div>
+
+            <div class="bg-slate-900 border-2 border-slate-700 rounded-2xl p-4 space-y-2">
+                <div class="flex items-center justify-between text-sm text-slate-400">
+                    <span>Hedef Seviye:</span>
+                    <span id="modal-alarm-target" class="font-mono font-bold text-slate-200">--</span>
+                </div>
+                <div class="flex items-center justify-between text-base sm:text-lg">
+                    <span class="text-slate-300 font-medium">Anlık Fiyat:</span>
+                    <span id="modal-alarm-current" class="font-mono font-extrabold text-2xl text-amber-400">--</span>
+                </div>
+                <p id="modal-alarm-desc" class="text-xs sm:text-sm text-slate-300 pt-2 border-t border-slate-800">
+                    Belirlediğiniz koşul gerçekleşti.
+                </p>
+            </div>
+
+            <button id="btn-dismiss-visual-alarm" type="button" class="w-full py-4 px-6 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-base sm:text-lg uppercase tracking-wide shadow-xl transition cursor-pointer">
+                Alarmı Kapat / Onayla (Tamam)
+            </button>
+        </div>
+    </div>
+
+    <!-- Bildirim / Toast Mesaj Kutusu (alert() yerine) -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-40 flex flex-col gap-2 max-w-md w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Ana Konteyner -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Üst Başlık ve Kontroller -->
+        <header class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-xl">
+            <div class="flex items-center gap-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+                    <svg class="w-7 h-7 text-slate-950" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M17.06 11.57A4.27 4.27 0 0 0 18.5 8.5c0-2.2-1.7-3.9-4.1-4.3V2h-2v2h-1.5V2h-2v2H6v2h1.5v12H6v2h2.9v2h2v-2h1.5v2h2v-2.1c2.8-.3 4.8-1.9 4.8-4.5 0-1.9-1-3.3-2.14-3.83zM10.5 6h3.2c1.3 0 2.3.8 2.3 2s-1 2-2.3 2h-3.2V6zm3.7 10h-3.7v-4.3h3.7c1.5 0 2.6.9 2.6 2.15s-1.1 2.15-2.6 2.15z"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white">Bitcoin Canlı Takip</h1>
+                        <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                            <span id="connection-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            <span id="connection-text">Bağlanıyor...</span>
+                        </span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                        Kaynak: <span id="api-source-label" class="text-slate-300 font-medium">Coinbase & Binance Public API</span> •
+                        Son Güncelleme: <span id="last-updated" class="font-mono text-slate-300">--:--:--</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Sağ Kontrol Düğmeleri -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <!-- Bildirim İzni Butonu -->
+                <button id="btn-notify-perm" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    <span id="notify-perm-text">Bildirim İzni Ver</span>
+                </button>
+
+                <!-- Görsel & Masaüstü Test Bildirimi -->
+                <button id="btn-test-notify" type="button" title="Görsel Alarmı ve Masaüstü Bildirimini Test Et" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 transition cursor-pointer">
+                    <span>🚨 Görsel & Bildirim Testi</span>
+                </button>
+
+                <!-- Duraklat / Devam Et -->
+                <button id="btn-toggle-polling" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer">
+                    <span id="polling-icon">⏸</span>
+                    <span id="polling-text">Duraklat (3sn)</span>
+                </button>
+
+                <!-- Manuel Yenile -->
+                <button id="btn-refresh" type="button" title="Şimdi Yenile" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+                    <svg id="refresh-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Çoklu Para Birimi Fiyat Kartları -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Anlık Bitcoin Fiyatları">
+            <!-- USD Kartı -->
+            <div data-currency="USD" class="currency-card group bg-slate-900 border-2 border-amber-500/60 rounded-2xl p-5 shadow-lg transition cursor-pointer hover:border-amber-400">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        USD • Amerikan Doları
+                    </span>
+                    <span id="badge-USD" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400">0.00%</span>
+                </div>
+                <div id="price-USD" class="mt-3 text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    $--,--.--
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                    <span>Oturum İçi Değişim</span>
+                    <span id="diff-USD" class="font-mono">$0.00</span>
+                </div>
+            </div>
+
+            <!-- TRY Kartı -->
+            <div data-currency="TRY" class="currency-card group bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg transition cursor-pointer hover:border-slate-600">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-slate-200 flex items-center gap-1.5">
+                        TRY • Türk Lirası
+                    </span>
+                    <span id="badge-TRY" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400">0.00%</span>
+                </div>
+                <div id="price-TRY" class="mt-3 text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    ₺--,--.--
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                    <span>Oturum İçi Değişim</span>
+                    <span id="diff-TRY" class="font-mono">₺0.00</span>
+                </div>
+            </div>
+
+            <!-- EUR Kartı -->
+            <div data-currency="EUR" class="currency-card group bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg transition cursor-pointer hover:border-slate-600">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-slate-200 flex items-center gap-1.5">
+                        EUR • Euro
+                    </span>
+                    <span id="badge-EUR" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400">0.00%</span>
+                </div>
+                <div id="price-EUR" class="mt-3 text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    €--,--.--
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                    <span>Oturum İçi Değişim</span>
+                    <span id="diff-EUR" class="font-mono">€0.00</span>
+                </div>
+            </div>
+
+            <!-- GBP Kartı -->
+            <div data-currency="GBP" class="currency-card group bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg transition cursor-pointer hover:border-slate-600">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 group-hover:text-slate-200 flex items-center gap-1.5">
+                        GBP • İngiliz Sterlini
+                    </span>
+                    <span id="badge-GBP" class="text-xs font-mono px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400">0.00%</span>
+                </div>
+                <div id="price-GBP" class="mt-3 text-2xl sm:text-3xl font-bold font-mono tracking-tight text-white">
+                    £--,--.--
+                </div>
+                <div class="mt-2 flex items-center justify-between text-xs text-slate-400">
+                    <span>Oturum İçi Değişim</span>
+                    <span id="diff-GBP" class="font-mono">£0.00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Ana İçerik: Canlı Grafik (Sol/Üst) ve Alarm Paneli (Sağ/Alt) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Canlı Grafik Bölümü (7 Sütun) -->
+            <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+                <div class="flex flex-col gap-3 mb-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
+                                <span>Anlık Fiyat Grafiği</span>
+                                <span id="chart-currency-pill" class="px-2 py-0.5 text-xs font-mono rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30">USD</span>
+                            </h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Grafikte görmek istediğiniz para birimini seçin:</p>
+                        </div>
+
+                        <!-- Grafik İstatistikleri -->
+                        <div class="flex items-center gap-3 text-xs font-mono bg-slate-950/70 px-3 py-2 rounded-xl border border-slate-800 self-start sm:self-auto">
+                            <div>
+                                <span class="text-slate-500 block">En Düşük</span>
+                                <span id="chart-min" class="text-rose-400 font-semibold">--</span>
+                            </div>
+                            <div class="w-px h-6 bg-slate-800"></div>
+                            <div>
+                                <span class="text-slate-500 block">En Yüksek</span>
+                                <span id="chart-max" class="text-emerald-400 font-semibold">--</span>
+                            </div>
+                            <div class="w-px h-6 bg-slate-800"></div>
+                            <div>
+                                <span class="text-slate-500 block">Veri</span>
+                                <span id="chart-count" class="text-slate-300 font-semibold">0/60</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Doğrudan Grafik Para Birimi Seçici Sekmeler -->
+                    <div class="flex flex-wrap items-center gap-2 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800" role="tablist" aria-label="Grafik Para Birimi Seçimi">
+                        <span class="text-xs font-medium text-slate-400 px-2">Grafik Birimi:</span>
+                        <button type="button" data-chart-curr="USD" class="chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-amber-500 text-slate-950">
+                            $ USD
+                        </button>
+                        <button type="button" data-chart-curr="TRY" class="chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-slate-900 text-slate-300 hover:bg-slate-800">
+                            ₺ TRY
+                        </button>
+                        <button type="button" data-chart-curr="EUR" class="chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-slate-900 text-slate-300 hover:bg-slate-800">
+                            € EUR
+                        </button>
+                        <button type="button" data-chart-curr="GBP" class="chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-slate-900 text-slate-300 hover:bg-slate-800">
+                            £ GBP
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Duyarlı Canvas Konteyneri -->
+                <div id="chart-wrapper" class="relative w-full h-72 sm:h-80 bg-slate-950/60 rounded-xl border border-slate-800/80 overflow-hidden">
+                    <canvas id="btc-chart" class="block w-full h-full"></canvas>
+                </div>
+
+                <!-- Alt Bilgi / İlerleme Çubuğu -->
+                <div class="mt-4 flex items-center justify-between gap-4 text-xs text-slate-400">
+                    <div class="flex items-center gap-2">
+                        <span class="inline-block w-3 h-0.5 bg-amber-400"></span>
+                        <span>Anlık Fiyat</span>
+                        <span class="inline-block w-3 h-0.5 border-t border-dashed border-cyan-400 ml-2"></span>
+                        <span>Aktif Alarm Eşiği</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span>Sonraki güncelleme:</span>
+                        <div class="w-20 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+                            <div id="poll-progress" class="h-full bg-amber-500 transition-all duration-100" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Fiyat Alarmı Paneli (5 Sütun) -->
+            <section class="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between space-y-5">
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
+                            <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Fiyat Alarmı Kur</span>
+                        </h2>
+                        <div class="flex items-center gap-3">
+                            <label class="inline-flex items-center gap-1.5 text-xs text-amber-300 font-medium cursor-pointer select-none" title="Alarm çaldığında ekran kenarları yanıp söner">
+                                <input id="visual-flash-enabled" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-amber-500 focus:ring-amber-500">
+                                <span>Ekran Flaş Uyarısı</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-400 cursor-pointer select-none">
+                                <input id="sound-enabled" type="checkbox" checked class="rounded border-slate-700 bg-slate-800 text-amber-500 focus:ring-amber-500">
+                                <span>Ses</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Alarm Ekleme Formu -->
+                    <form id="alarm-form" class="space-y-3.5 bg-slate-950/60 p-4 rounded-xl border border-slate-800">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <!-- Para Birimi Seçimi -->
+                            <div>
+                                <label for="alarm-currency" class="block text-xs font-medium text-slate-400 mb-1">Para Birimi</label>
+                                <select id="alarm-currency" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                                    <option value="USD">USD ($)</option>
+                                    <option value="TRY">TRY (₺)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="GBP">GBP (£)</option>
+                                </select>
+                            </div>
+
+                            <!-- Koşul Seçimi -->
+                            <div>
+                                <label for="alarm-condition" class="block text-xs font-medium text-slate-400 mb-1">Tetiklenme Koşulu</label>
+                                <select id="alarm-condition" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                                    <option value="above">Yüksek olduğunda (≥)</option>
+                                    <option value="below">Düşük olduğunda (≤)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Hedef Fiyat Girişi -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="alarm-target" class="block text-xs font-medium text-slate-400">Hedef Fiyat</label>
+                                <button id="btn-fill-current" type="button" class="text-xs text-amber-400 hover:text-amber-300 underline cursor-pointer">
+                                    Mevcut fiyatı doldur
+                                </button>
+                            </div>
+                            <div class="relative">
+                                <span id="target-prefix" class="absolute inset-y-0 left-3.5 flex items-center text-slate-400 font-mono text-sm">$</span>
+                                <input id="alarm-target" type="number" step="any" min="0.01" required placeholder="Örn: 95000"
+                                    class="w-full rounded-xl bg-slate-900 border border-slate-700 pl-8 pr-4 py-2.5 text-sm font-mono text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-semibold text-sm shadow-lg shadow-amber-500/20 transition cursor-pointer">
+                            + Alarm Ekle
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Kurulan Alarmlar Listesi -->
+                <div class="flex-1 flex flex-col min-h-[180px]">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                            Kayıtlı Alarmlar (<span id="alarm-count">0</span>)
+                        </h3>
+                        <button id="btn-clear-alarms" type="button" class="text-xs text-slate-500 hover:text-rose-400 transition hidden cursor-pointer">
+                            Tümünü Temizle
+                        </button>
+                    </div>
+
+                    <div id="alarm-list" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <!-- Dinamik alarm öğeleri buraya eklenecek -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Uygulama Durumu (State) ve Yapılandırma
+         */
+        const POLL_INTERVAL_MS = 3000; // 3 saniyede bir güncelleme
+        const MAX_HISTORY_POINTS = 60; // Grafikte tutulacak son 60 veri noktası (3 dakika)
+        const STORAGE_KEY = 'btc_live_tracker_alarms_v1';
+
+        const CURRENCY_META = {
+            USD: { symbol: '$', locale: 'en-US', decimals: 2 },
+            TRY: { symbol: '₺', locale: 'tr-TR', decimals: 2 },
+            EUR: { symbol: '€', locale: 'de-DE', decimals: 2 },
+            GBP: { symbol: '£', locale: 'en-GB', decimals: 2 }
+        };
+
+        const state = {
+            prices: { USD: null, TRY: null, EUR: null, GBP: null },
+            initialPrices: { USD: null, TRY: null, EUR: null, GBP: null },
+            history: { USD: [], TRY: [], EUR: [], GBP: [] }, // { time: Date, value: number }
+            selectedCurrency: 'USD',
+            alarms: [],
+            isPolling: true,
+            pollTimerId: null,
+            progressTimerId: null,
+            titleFlashTimerId: null,
+            isVisualAlarmActive: false,
+            nextPollTime: Date.now() + POLL_INTERVAL_MS,
+            activeSource: 'Coinbase API'
+        };
+
+        /**
+         * DOM Referansları
+         */
+        const dom = {
+            visualAlarmOverlay: document.getElementById('visual-alarm-overlay'),
+            visualStrobeLayer: document.getElementById('visual-strobe-layer'),
+            modalAlarmBadge: document.getElementById('modal-alarm-badge'),
+            modalAlarmTitle: document.getElementById('modal-alarm-title'),
+            modalAlarmTarget: document.getElementById('modal-alarm-target'),
+            modalAlarmCurrent: document.getElementById('modal-alarm-current'),
+            modalAlarmDesc: document.getElementById('modal-alarm-desc'),
+            btnDismissVisualAlarm: document.getElementById('btn-dismiss-visual-alarm'),
+            visualFlashEnabled: document.getElementById('visual-flash-enabled'),
+            connectionBadge: document.getElementById('connection-badge'),
+            connectionDot: document.getElementById('connection-dot'),
+            connectionText: document.getElementById('connection-text'),
+            apiSourceLabel: document.getElementById('api-source-label'),
+            lastUpdated: document.getElementById('last-updated'),
+            btnNotifyPerm: document.getElementById('btn-notify-perm'),
+            notifyPermText: document.getElementById('notify-perm-text'),
+            btnTestNotify: document.getElementById('btn-test-notify'),
+            btnTogglePolling: document.getElementById('btn-toggle-polling'),
+            pollingIcon: document.getElementById('polling-icon'),
+            pollingText: document.getElementById('polling-text'),
+            btnRefresh: document.getElementById('btn-refresh'),
+            refreshIcon: document.getElementById('refresh-icon'),
+            pollProgress: document.getElementById('poll-progress'),
+            chartWrapper: document.getElementById('chart-wrapper'),
+            chartCanvas: document.getElementById('btc-chart'),
+            chartCurrencyPill: document.getElementById('chart-currency-pill'),
+            chartMin: document.getElementById('chart-min'),
+            chartMax: document.getElementById('chart-max'),
+            chartCount: document.getElementById('chart-count'),
+            alarmForm: document.getElementById('alarm-form'),
+            alarmCurrency: document.getElementById('alarm-currency'),
+            alarmCondition: document.getElementById('alarm-condition'),
+            alarmTarget: document.getElementById('alarm-target'),
+            targetPrefix: document.getElementById('target-prefix'),
+            btnFillCurrent: document.getElementById('btn-fill-current'),
+            alarmList: document.getElementById('alarm-list'),
+            alarmCount: document.getElementById('alarm-count'),
+            btnClearAlarms: document.getElementById('btn-clear-alarms'),
+            soundEnabled: document.getElementById('sound-enabled'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        /**
+         * Dinamik Favicon ve Sekme Başlığı Yanıp Sönme (Arka plan sekmeleri için görsel uyarı)
+         */
+        function setDynamicFavicon(alertMode = false) {
+            let link = document.querySelector("link[rel*='icon']");
+            if (!link) {
+                link = document.createElement('link');
+                link.rel = 'icon';
+                document.head.appendChild(link);
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = 64;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = alertMode ? '#ef4444' : '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(32, 32, 30, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = alertMode ? '#ffffff' : '#090d16';
+            ctx.font = 'bold 36px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(alertMode ? '!' : '₿', 32, 34);
+
+            link.href = canvas.toDataURL('image/png');
+        }
+
+        function triggerVisualAlarm({ title, badgeText, targetFormatted, currentFormatted, description }) {
+            state.isVisualAlarmActive = true;
+
+            dom.modalAlarmBadge.textContent = badgeText || 'FİYAT ALARMI TETİKLENDİ';
+            dom.modalAlarmTitle.textContent = title;
+            dom.modalAlarmTarget.textContent = targetFormatted;
+            dom.modalAlarmCurrent.textContent = currentFormatted;
+            dom.modalAlarmDesc.textContent = description;
+
+            dom.visualStrobeLayer.classList.toggle('hidden', !dom.visualFlashEnabled.checked);
+            dom.visualAlarmOverlay.classList.remove('hidden');
+
+            // Tarayıcı sekme başlığı ve favicon'u yanıp söndür (başka sekmedeyken bile dikkat çeker)
+            if (state.titleFlashTimerId) clearInterval(state.titleFlashTimerId);
+            let toggle = false;
+            state.titleFlashTimerId = setInterval(() => {
+                toggle = !toggle;
+                document.title = toggle ? `🚨 ALARM: ${currentFormatted} 🚨` : `⚠️ BTC HEDEF ULAŞILDI!`;
+                setDynamicFavicon(toggle);
+            }, 600);
+        }
+
+        function dismissVisualAlarm() {
+            state.isVisualAlarmActive = false;
+            dom.visualAlarmOverlay.classList.add('hidden');
+            if (state.titleFlashTimerId) {
+                clearInterval(state.titleFlashTimerId);
+                state.titleFlashTimerId = null;
+            }
+            setDynamicFavicon(false);
+            const usdPrice = state.prices.USD;
+            document.title = usdPrice ? `${formatCurrency(usdPrice, 'USD')} • BTC Canlı Takip` : 'BTC Canlı Takip & Fiyat Alarmı';
+        }
+
+        /**
+         * Para Birimi Formatlayıcı
+         */
+        function formatCurrency(value, currency) {
+            if (value === null || isNaN(value)) return '--';
+            const meta = CURRENCY_META[currency] || CURRENCY_META.USD;
+            return meta.symbol + Number(value).toLocaleString(meta.locale, {
+                minimumFractionDigits: meta.decimals,
+                maximumFractionDigits: meta.decimals
+            });
+        }
+
+        /**
+         * Ekran İçi Bildirim (Toast) Gösterici (alert() yerine)
+         */
+        function showToast(title, message, type = 'info') {
+            const colors = {
+                info: 'bg-slate-900 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+                warning: 'bg-amber-950/95 border-amber-500/50 text-amber-100',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-100'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-bold">${title}</p>
+                        <p class="text-xs opacity-90 mt-0.5">${message}</p>
+                    </div>
+                    <button type="button" class="text-xs opacity-60 hover:opacity-100 cursor-pointer">✕</button>
+                </div>
+            `;
+            toast.querySelector('button').addEventListener('click', () => toast.remove());
+            dom.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 5000);
+        }
+
+        /**
+         * Web Audio API ile Kısa Uyarı Sesi Üretimi (Harici dosya gerekmez)
+         */
+        function playAlertBeep() {
+            if (!dom.soundEnabled.checked) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioCtx();
+                const now = ctx.currentTime;
+
+                [880, 1174.66].forEach((freq, idx) => {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.15, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.26);
+                });
+            } catch (e) {
+                console.warn('Ses çalınamadı:', e);
+            }
+        }
+
+        /**
+         * HTML5 Web Notifications API Yönetimi
+         */
+        function updateNotificationPermissionUI() {
+            if (!('Notification' in window)) {
+                dom.notifyPermText.textContent = 'Tarayıcı Desteklemiyor';
+                dom.btnNotifyPerm.disabled = true;
+                dom.btnNotifyPerm.classList.add('opacity-50', 'cursor-not-allowed');
+                return;
+            }
+
+            const perm = Notification.permission;
+            if (perm === 'granted') {
+                dom.notifyPermText.textContent = 'Bildirimler Aktif ✓';
+                dom.btnNotifyPerm.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 transition cursor-pointer';
+            } else if (perm === 'denied') {
+                dom.notifyPermText.textContent = 'İzin Engellendi / Kısıtlı';
+                dom.btnNotifyPerm.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30 transition cursor-pointer';
+            } else {
+                dom.notifyPermText.textContent = 'Bildirim İzni Ver';
+                dom.btnNotifyPerm.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer';
+            }
+        }
+
+        function isInsideSandboxedIframe() {
+            try {
+                return window.self !== window.top;
+            } catch (e) {
+                return true;
+            }
+        }
+
+        async function requestBrowserNotificationPermission() {
+            if (!('Notification' in window)) {
+                showToast('Desteklenmiyor', 'Tarayıcınız masaüstü bildirimlerini desteklemiyor.', 'error');
+                return;
+            }
+
+            if (Notification.permission === 'denied') {
+                const sandboxNote = isInsideSandboxedIframe()
+                    ? ' Şu an önizleme penceresi (iframe) içinde olduğunuz için tarayıcı masaüstü bildirimlerini kısıtlıyor olabilir. Dosyayı indirip doğrudan Chrome/Edge ile açtığınızda Windows bildirimleri tam çalışır.'
+                    : ' Tarayıcı adres çubuğundaki kilit simgesinden bildirimlere izin verin ve Windows "Odaklanma Yardımı / Rahatsız Etmeyin" modunun kapalı olduğundan emin olun.';
+                showToast('Masaüstü Bildirimi Engellendi', sandboxNote, 'warning');
+                return;
+            }
+
+            try {
+                const result = await Notification.requestPermission();
+                updateNotificationPermissionUI();
+                if (result === 'granted') {
+                    showToast('İzin Verildi', 'Windows masaüstü bildirimleri etkinleştirildi. (Not: Windows "Rahatsız Etmeyin" açıksa bildirimler yalnızca işlem merkezinde birikir.)', 'success');
+                    sendDesktopNotification('BTC Canlı Takip', 'Bildirimler aktif! Fiyat alarmları Windows bildirim merkezine düşecek.');
+                } else {
+                    const msg = isInsideSandboxedIframe()
+                        ? 'Önizleme penceresi (iframe) güvenlik kısıtlaması nedeniyle izin reddedildi. Sayfa içi tam ekran görsel flaş uyarısı her zaman aktif çalışacaktır.'
+                        : 'Masaüstü bildirimi için izin onaylanmadı; ancak tam ekran görsel uyarı sistemi aktif kalacaktır.';
+                    showToast('Masaüstü İzni Verilmedi', msg, 'warning');
+                }
+            } catch (err) {
+                console.error('Bildirim izni hatası:', err);
+            }
+        }
+
+        function createNotificationIconDataUrl() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 128;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f59e0b';
+            ctx.beginPath();
+            ctx.arc(64, 64, 60, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#090d16';
+            ctx.font = 'bold 72px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('₿', 64, 68);
+            return canvas.toDataURL('image/png');
+        }
+
+        function sendDesktopNotification(title, body) {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+
+            try {
+                const notification = new Notification(title, {
+                    body: body,
+                    icon: createNotificationIconDataUrl(),
+                    tag: 'btc-price-alert-' + Date.now(),
+                    requireInteraction: true
+                });
+                notification.onclick = () => {
+                    window.focus();
+                    notification.close();
+                };
+                return true;
+            } catch (err) {
+                console.error('Masaüstü bildirimi oluşturulamadı:', err);
+                return false;
+            }
+        }
+
+        /**
+         * CORS Destekli Public API'lerden Canlı Bitcoin Fiyatı Çekme
+         * Birincil: Coinbase Exchange Rates (USD, TRY, EUR, GBP tek istekte)
+         * Yedek: Binance Vision Public API (BTCUSDT + BTCTRY + BTCEUR + BTCGBP)
+         */
+        async function fetchBitcoinPrices() {
+            dom.refreshIcon.classList.add('animate-spin');
+
+            try {
+                // 1. Birincil Kaynak: Coinbase (CORS açık, API anahtarsız, çoklu para birimi)
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 4500);
+
+                const res = await fetch(`https://api.coinbase.com/v2/exchange-rates?currency=BTC&_=${Date.now()}`, {
+                    signal: controller.signal,
+                    cache: 'no-store'
+                });
+                clearTimeout(timeoutId);
+
+                if (!res.ok) throw new Error(`Coinbase HTTP ${res.status}`);
+                const json = await res.json();
+                const rates = json?.data?.rates;
+
+                if (!rates || !rates.USD) throw new Error('Geçersiz Coinbase yanıtı');
+
+                const parsed = {
+                    USD: parseFloat(rates.USD),
+                    TRY: parseFloat(rates.TRY),
+                    EUR: parseFloat(rates.EUR),
+                    GBP: parseFloat(rates.GBP)
+                };
+
+                state.activeSource = 'Coinbase Public API';
+                applyNewPrices(parsed);
+            } catch (primaryErr) {
+                // 2. Yedek Kaynak: Binance Data Vision (CORS açık, yüksek hız)
+                try {
+                    const symbols = encodeURIComponent(JSON.stringify(['BTCUSDT', 'BTCTRY', 'BTCEUR', 'BTCGBP']));
+                    const resBackup = await fetch(`https://data-api.binance.vision/api/v3/ticker/price?symbols=${symbols}`, {
+                        cache: 'no-store'
+                    });
+                    if (!resBackup.ok) throw new Error(`Binance HTTP ${resBackup.status}`);
+                    const list = await resBackup.json();
+
+                    const map = {};
+                    list.forEach(item => { map[item.symbol] = parseFloat(item.price); });
+
+                    if (!map.BTCUSDT) throw new Error('Eksik Binance verisi');
+
+                    const parsedBackup = {
+                        USD: map.BTCUSDT,
+                        TRY: map.BTCTRY || map.BTCUSDT * 35,
+                        EUR: map.BTCEUR || map.BTCUSDT * 0.92,
+                        GBP: map.BTCGBP || map.BTCUSDT * 0.79
+                    };
+
+                    state.activeSource = 'Binance Data API (Yedek)';
+                    applyNewPrices(parsedBackup);
+                } catch (backupErr) {
+                    setConnectionStatus(false);
+                    console.error('Fiyat çekme hatası:', primaryErr, backupErr);
+                }
+            } finally {
+                dom.refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        /**
+         * Yeni Fiyatları İşleme, UI Güncelleme, Grafik ve Alarm Kontrolü
+         */
+        function applyNewPrices(newPrices) {
+            const now = new Date();
+            setConnectionStatus(true);
+            dom.apiSourceLabel.textContent = state.activeSource;
+            dom.lastUpdated.textContent = now.toLocaleTimeString('tr-TR');
+
+            ['USD', 'TRY', 'EUR', 'GBP'].forEach(curr => {
+                const val = newPrices[curr];
+                if (!val || isNaN(val)) return;
+
+                if (state.initialPrices[curr] === null) {
+                    state.initialPrices[curr] = val;
+                }
+
+                state.prices[curr] = val;
+                state.history[curr].push({ time: now, value: val });
+                if (state.history[curr].length > MAX_HISTORY_POINTS) {
+                    state.history[curr].shift();
+                }
+
+                // Kart UI Güncelle
+                const priceEl = document.getElementById(`price-${curr}`);
+                const badgeEl = document.getElementById(`badge-${curr}`);
+                const diffEl = document.getElementById(`diff-${curr}`);
+
+                priceEl.textContent = formatCurrency(val, curr);
+
+                const initVal = state.initialPrices[curr];
+                const diff = val - initVal;
+                const pct = initVal ? (diff / initVal) * 100 : 0;
+
+                const sign = diff > 0 ? '+' : '';
+                badgeEl.textContent = `${sign}${pct.toFixed(2)}%`;
+                diffEl.textContent = `${sign}${formatCurrency(diff, curr)}`;
+
+                if (diff > 0) {
+                    badgeEl.className = 'text-xs font-mono px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-400';
+                    diffEl.className = 'font-mono text-emerald-400';
+                } else if (diff < 0) {
+                    badgeEl.className = 'text-xs font-mono px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-400';
+                    diffEl.className = 'font-mono text-rose-400';
+                } else {
+                    badgeEl.className = 'text-xs font-mono px-2 py-0.5 rounded-lg bg-slate-800 text-slate-400';
+                    diffEl.className = 'font-mono text-slate-400';
+                }
+            });
+
+            if (!state.isVisualAlarmActive && newPrices.USD) {
+                document.title = `${formatCurrency(newPrices.USD, 'USD')} • BTC Canlı Takip`;
+            }
+
+            checkPriceAlerts();
+            renderChart();
+        }
+
+        function setConnectionStatus(isConnected) {
+            if (isConnected) {
+                dom.connectionBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20';
+                dom.connectionDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+                dom.connectionText.textContent = 'Canlı Bağlı';
+            } else {
+                dom.connectionBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-400 border border-rose-500/20';
+                dom.connectionDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+                dom.connectionText.textContent = 'Bağlantı Hatası';
+            }
+        }
+
+        /**
+         * Alarm Yönetimi (LocalStorage + Tetikleme Kontrolü)
+         */
+        function loadAlarms() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                state.alarms = raw ? JSON.parse(raw) : [];
+            } catch {
+                state.alarms = [];
+            }
+            renderAlarms();
+        }
+
+        function saveAlarms() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state.alarms));
+            } catch (e) {
+                console.warn('LocalStorage kayıt hatası:', e);
+            }
+            renderAlarms();
+            renderChart();
+        }
+
+        function addAlarm(currency, condition, target) {
+            const alarm = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                currency,
+                condition, // 'above' | 'below'
+                target: parseFloat(target),
+                triggered: false,
+                createdAt: new Date().toLocaleTimeString('tr-TR')
+            };
+            state.alarms.unshift(alarm);
+            saveAlarms();
+            showToast('Alarm Kuruldu', `${formatCurrency(alarm.target, alarm.currency)} (${condition === 'above' ? 'Yüksek' : 'Düşük'})`, 'success');
+        }
+
+        function deleteAlarm(id) {
+            state.alarms = state.alarms.filter(a => a.id !== id);
+            saveAlarms();
+        }
+
+        function rearmAlarm(id) {
+            const alarm = state.alarms.find(a => a.id === id);
+            if (alarm) {
+                alarm.triggered = false;
+                saveAlarms();
+                showToast('Alarm Yeniden Aktif', `${formatCurrency(alarm.target, alarm.currency)} hedefi tekrar izleniyor.`, 'info');
+            }
+        }
+
+        function checkPriceAlerts() {
+            let changed = false;
+
+            state.alarms.forEach(alarm => {
+                if (alarm.triggered) return;
+                const currentPrice = state.prices[alarm.currency];
+                if (currentPrice === null || isNaN(currentPrice)) return;
+
+                const isHit = (alarm.condition === 'above' && currentPrice >= alarm.target) ||
+                              (alarm.condition === 'below' && currentPrice <= alarm.target);
+
+                if (isHit) {
+                    alarm.triggered = true;
+                    alarm.triggeredAt = new Date().toLocaleTimeString('tr-TR');
+                    changed = true;
+
+                    const dirText = alarm.condition === 'above' ? 'yükseldi' : 'düştü';
+                    const title = `Bitcoin Fiyat Alarmı (${alarm.currency})`;
+                    const currentFmt = formatCurrency(currentPrice, alarm.currency);
+                    const targetFmt = formatCurrency(alarm.target, alarm.currency);
+                    const body = `BTC fiyatı ${currentFmt} seviyesine ${dirText}! (Hedef: ${targetFmt})`;
+
+                    playAlertBeep();
+                    showToast(`🚨 ${title}`, body, 'warning');
+                    triggerVisualAlarm({
+                        title: `BTC ${alarm.currency} Hedefine Ulaştı!`,
+                        badgeText: alarm.condition === 'above' ? '▲ YÜKSELİŞ ALARMI' : '▼ DÜŞÜŞ ALARMI',
+                        targetFormatted: targetFmt,
+                        currentFormatted: currentFmt,
+                        description: body
+                    });
+                    sendDesktopNotification(`🚨 ${title}`, body);
+                }
+            });
+
+            if (changed) {
+                saveAlarms();
+            }
+        }
+
+        function renderAlarms() {
+            dom.alarmCount.textContent = state.alarms.length;
+            dom.btnClearAlarms.classList.toggle('hidden', state.alarms.length === 0);
+
+            if (state.alarms.length === 0) {
+                dom.alarmList.innerHTML = `
+                    <div class="text-center py-8 px-4 rounded-xl border border-dashed border-slate-800 text-slate-500 text-xs">
+                        Henüz aktif fiyat alarmı bulunmuyor. Yukarıdaki formdan hedef fiyat belirleyebilirsiniz.
+                    </div>
+                `;
+                return;
+            }
+
+            dom.alarmList.innerHTML = state.alarms.map(alarm => {
+                const isAbove = alarm.condition === 'above';
+                const badgeClass = isAbove
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-400 border-rose-500/30';
+                const statusBadge = alarm.triggered
+                    ? `<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-500/20 text-amber-300">Çaldı (${alarm.triggeredAt || ''})</span>`
+                    : `<span class="px-2 py-0.5 text-[11px] font-medium rounded-md bg-cyan-500/15 text-cyan-300">Bekliyor</span>`;
+
+                return `
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-xl border ${alarm.triggered ? 'bg-amber-950/20 border-amber-500/40' : 'bg-slate-950/70 border-slate-800'}">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2 py-0.5 text-[11px] font-semibold rounded-md border ${badgeClass}">
+                                    ${isAbove ? '▲ Yüksek ≥' : '▼ Düşük ≤'}
+                                </span>
+                                <span class="font-mono font-bold text-sm text-white truncate">
+                                    ${formatCurrency(alarm.target, alarm.currency)}
+                                </span>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${alarm.triggered ? `
+                                <button type="button" onclick="rearmAlarm('${alarm.id}')" title="Alarmı Tekrar Kur" class="px-2 py-1 text-xs rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 cursor-pointer">
+                                    Tekrarla
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="deleteAlarm('${alarm.id}')" title="Sil" class="p-1.5 rounded-lg bg-slate-800/80 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        /**
+         * Para Birimi Kartı ve Grafik Sekmesi Seçimi (Grafiği Günceller)
+         */
+        function selectChartCurrency(currency) {
+            state.selectedCurrency = currency;
+            dom.chartCurrencyPill.textContent = currency;
+
+            document.querySelectorAll('.currency-card').forEach(card => {
+                const isSelected = card.dataset.currency === currency;
+                if (isSelected) {
+                    card.classList.remove('border', 'border-slate-800');
+                    card.classList.add('border-2', 'border-amber-500/60');
+                } else {
+                    card.classList.remove('border-2', 'border-amber-500/60');
+                    card.classList.add('border', 'border-slate-800');
+                }
+            });
+
+            document.querySelectorAll('.chart-curr-tab').forEach(tab => {
+                const isSelected = tab.dataset.chartCurr === currency;
+                if (isSelected) {
+                    tab.className = 'chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-amber-500 text-slate-950 shadow';
+                } else {
+                    tab.className = 'chart-curr-tab px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition cursor-pointer bg-slate-900 text-slate-300 hover:bg-slate-800';
+                }
+            });
+
+            renderChart();
+        }
+
+        /**
+         * Duyarlı HTML5 Canvas Canlı Grafik Çizimi
+         */
+        function renderChart() {
+            const canvas = dom.chartCanvas;
+            const wrapper = dom.chartWrapper;
+            if (!canvas || !wrapper) return;
+
+            const dpr = window.devicePixelRatio || 1;
+            const rect = wrapper.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+
+            const width = rect.width;
+            const height = rect.height;
+            ctx.clearRect(0, 0, width, height);
+
+            const curr = state.selectedCurrency;
+            const series = state.history[curr] || [];
+            dom.chartCount.textContent = `${series.length}/${MAX_HISTORY_POINTS}`;
+
+            if (series.length === 0) {
+                dom.chartMin.textContent = '--';
+                dom.chartMax.textContent = '--';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 13px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Canlı fiyat verisi bekleniyor...', width / 2, height / 2);
+                return;
+            }
+
+            const values = series.map(p => p.value);
+            const activeAlarms = state.alarms.filter(a => a.currency === curr && !a.triggered);
+
+            let minVal = Math.min(...values);
+            let maxVal = Math.max(...values);
+
+            dom.chartMin.textContent = formatCurrency(minVal, curr);
+            dom.chartMax.textContent = formatCurrency(maxVal, curr);
+
+            // Yakın alarm eşiklerini grafik ölçeğine dahil et
+            activeAlarms.forEach(a => {
+                const diffRatio = Math.abs(a.target - values[values.length - 1]) / values[values.length - 1];
+                if (diffRatio < 0.05) {
+                    minVal = Math.min(minVal, a.target);
+                    maxVal = Math.max(maxVal, a.target);
+                }
+            });
+
+            if (minVal === maxVal) {
+                const pad = minVal * 0.0005 || 1;
+                minVal -= pad;
+                maxVal += pad;
+            } else {
+                const rangePad = (maxVal - minVal) * 0.12;
+                minVal -= rangePad;
+                maxVal += rangePad;
+            }
+
+            const padLeft = 16;
+            const padRight = 84;
+            const padTop = 22;
+            const padBottom = 26;
+            const plotW = width - padLeft - padRight;
+            const plotH = height - padTop - padBottom;
+
+            const getY = (val) => padTop + plotH - ((val - minVal) / (maxVal - minVal)) * plotH;
+            const getX = (idx) => series.length === 1
+                ? padLeft + plotW / 2
+                : padLeft + (idx / (series.length - 1)) * plotW;
+
+            // Yatay Izgara Çizgileri ve Sağ Eksen Etiketleri
+            ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+            ctx.lineWidth = 1;
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.fillStyle = '#94a3b8';
+            ctx.textAlign = 'left';
+
+            const gridRows = 4;
+            for (let i = 0; i <= gridRows; i++) {
+                const ratio = i / gridRows;
+                const y = padTop + ratio * plotH;
+                const val = maxVal - ratio * (maxVal - minVal);
+
+                ctx.beginPath();
+                ctx.moveTo(padLeft, y);
+                ctx.lineTo(width - padRight + 6, y);
+                ctx.stroke();
+
+                ctx.fillText(formatCurrency(val, curr), width - padRight + 10, y + 3);
+            }
+
+            // Aktif Alarm Eşik Çizgileri
+            activeAlarms.forEach(alarm => {
+                if (alarm.target >= minVal && alarm.target <= maxVal) {
+                    const ay = getY(alarm.target);
+                    ctx.save();
+                    ctx.strokeStyle = '#22d3ee';
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([5, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(padLeft, ay);
+                    ctx.lineTo(width - padRight, ay);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#22d3ee';
+                    ctx.font = '600 10px "JetBrains Mono", monospace';
+                    ctx.fillText(`Alarm: ${formatCurrency(alarm.target, curr)}`, padLeft + 6, ay - 5);
+                    ctx.restore();
+                }
+            });
+
+            // Alan Dolgusu (Gradient)
+            if (series.length > 1) {
+                const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+                grad.addColorStop(0, 'rgba(245, 158, 11, 0.28)');
+                grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+                ctx.beginPath();
+                ctx.moveTo(getX(0), padTop + plotH);
+                series.forEach((pt, idx) => ctx.lineTo(getX(idx), getY(pt.value)));
+                ctx.lineTo(getX(series.length - 1), padTop + plotH);
+                ctx.closePath();
+                ctx.fillStyle = grad;
+                ctx.fill();
+
+                // Ana Fiyat Çizgisi
+                ctx.beginPath();
+                series.forEach((pt, idx) => {
+                    const x = getX(idx);
+                    const y = getY(pt.value);
+                    if (idx === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                });
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 2.5;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+            }
+
+            // Son Veri Noktası İşaretçisi ve Zaman Etiketleri
+            const lastIdx = series.length - 1;
+            const lastX = getX(lastIdx);
+            const lastY = getY(series[lastIdx].value);
+
+            ctx.beginPath();
+            ctx.arc(lastX, lastY, 5, 0, Math.PI * 2);
+            ctx.fillStyle = '#fbbf24';
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#090d16';
+            ctx.stroke();
+
+            // Alt Zaman Damgaları
+            ctx.fillStyle = '#64748b';
+            ctx.font = '500 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(series[0].time.toLocaleTimeString('tr-TR'), padLeft, height - 8);
+            if (series.length > 1) {
+                ctx.textAlign = 'right';
+                ctx.fillText(series[lastIdx].time.toLocaleTimeString('tr-TR'), width - padRight, height - 8);
+            }
+        }
+
+        /**
+         * Otomatik Fiyat Güncelleme (Polling) Zamanlayıcıları
+         */
+        function startPolling() {
+            stopPolling();
+            state.isPolling = true;
+            dom.pollingIcon.textContent = '⏸';
+            dom.pollingText.textContent = 'Duraklat (3sn)';
+            dom.btnTogglePolling.className = 'inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition cursor-pointer';
+
+            state.nextPollTime = Date.now() + POLL_INTERVAL_MS;
+
+            state.pollTimerId = setInterval(() => {
+                state.nextPollTime = Date.now() + POLL_INTERVAL_MS;
+                fetchBitcoinPrices();
+            }, POLL_INTERVAL_MS);
+
+            state.progressTimerId = setInterval(() => {
+                const remaining = Math.max(0, state.nextPollTime - Date.now());
+                const pct = Math.min(100, (remaining / POLL_INTERVAL_MS) * 100);
+                dom.pollProgress.style.width = `${pct}%`;
+            }, 100);
+        }
+
+        function stopPolling() {
+            state.isPolling = false;
+            if (state.pollTimerId) {
+                clearInterval(state.pollTimerId);
+                state.pollTimerId = null;
+            }
+            if (state.progressTimerId) {
+                clearInterval(state.progressTimerId);
+                state.progressTimerId = null;
+            }
+            dom.pollingIcon.textContent = '▶';
+            dom.pollingText.textContent = 'Devam Et';
+            dom.btnTogglePolling.className = 'inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition cursor-pointer';
+            dom.pollProgress.style.width = '0%';
+        }
+
+        /**
+         * Olay Dinleyicileri (Event Listeners)
+         */
+        function initEvents() {
+            dom.btnDismissVisualAlarm.addEventListener('click', dismissVisualAlarm);
+            dom.btnNotifyPerm.addEventListener('click', requestBrowserNotificationPermission);
+
+            dom.btnTestNotify.addEventListener('click', () => {
+                playAlertBeep();
+                const curr = state.selectedCurrency;
+                const samplePrice = state.prices[curr] || 95000;
+                const formatted = formatCurrency(samplePrice, curr);
+
+                triggerVisualAlarm({
+                    title: 'Görsel Alarm Testi Başarılı!',
+                    badgeText: 'TEST MODU • GÖRSEL UYARI',
+                    targetFormatted: formatted,
+                    currentFormatted: formatted,
+                    description: 'Alarm tetiklendiğinde ekran kenarları yanıp söner, sekme başlığı uyarır ve desteklenen ortamda Windows bildirimi gönderilir.'
+                });
+
+                const sent = sendDesktopNotification('Test Bildirimi • BTC Takip', `Görsel ve masaüstü uyarı testi (${formatted})`);
+                if (!sent) {
+                    const reason = isInsideSandboxedIframe()
+                        ? 'Tarayıcı önizleme çerçevesi (iframe) Windows masaüstü bildirimlerini engelliyor; tam ekran görsel uyarı sistemi aktif!'
+                        : 'Windows bildirimi için üstteki "Bildirim İzni Ver" butonuna basın (ve Windows Odaklanma Yardımı / Rahatsız Etmeyin modunu kontrol edin).';
+                    showToast('Görsel Alarm Aktif (Masaüstü Bildirimi Kapalı)', reason, 'info');
+                }
+            });
+
+            dom.btnTogglePolling.addEventListener('click', () => {
+                if (state.isPolling) {
+                    stopPolling();
+                } else {
+                    fetchBitcoinPrices();
+                    startPolling();
+                }
+            });
+
+            dom.btnRefresh.addEventListener('click', () => {
+                state.nextPollTime = Date.now() + POLL_INTERVAL_MS;
+                fetchBitcoinPrices();
+            });
+
+            document.querySelectorAll('.currency-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const curr = card.dataset.currency;
+                    selectChartCurrency(curr);
+                    dom.alarmCurrency.value = curr;
+                    dom.targetPrefix.textContent = CURRENCY_META[curr].symbol;
+                });
+            });
+
+            document.querySelectorAll('.chart-curr-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const curr = tab.dataset.chartCurr;
+                    selectChartCurrency(curr);
+                });
+            });
+
+            dom.alarmCurrency.addEventListener('change', (e) => {
+                const curr = e.target.value;
+                dom.targetPrefix.textContent = CURRENCY_META[curr].symbol;
+            });
+
+            dom.btnFillCurrent.addEventListener('click', () => {
+                const curr = dom.alarmCurrency.value;
+                const val = state.prices[curr];
+                if (val !== null) {
+                    dom.alarmTarget.value = val.toFixed(2);
+                }
+            });
+
+            dom.alarmForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const currency = dom.alarmCurrency.value;
+                const condition = dom.alarmCondition.value;
+                const target = parseFloat(dom.alarmTarget.value);
+
+                if (isNaN(target) || target <= 0) {
+                    showToast('Geçersiz Değer', 'Lütfen 0’dan büyük geçerli bir hedef fiyat girin.', 'error');
+                    return;
+                }
+
+                // Kullanıcıya bildirim izni hatırlatması
+                if ('Notification' in window && Notification.permission === 'default') {
+                    showToast('Hatırlatma', 'Masaüstü bildirimi almak için üstteki "Bildirim İzni Ver" butonuna basmayı unutmayın.', 'info');
+                }
+
+                addAlarm(currency, condition, target);
+                dom.alarmTarget.value = '';
+            });
+
+            dom.btnClearAlarms.addEventListener('click', () => {
+                state.alarms = [];
+                saveAlarms();
+                showToast('Temizlendi', 'Tüm alarmlar silindi.', 'info');
+            });
+
+            window.addEventListener('resize', renderChart);
+        }
+
+        /**
+         * Başlatma
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            setDynamicFavicon(false);
+            updateNotificationPermissionUI();
+            loadAlarms();
+            initEvents();
+            fetchBitcoinPrices();
+            startPolling();
+        });
+    </script>
+</body>
+</html>
