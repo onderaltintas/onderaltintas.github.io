@@ -808,10 +808,30 @@
     }
 
     // ---------------------------------------------------------
-    // 7. KÖR ÇÖZÜCÜ (BLIND VISUAL + GEOMETRIC AUTO-SOLVER)
-    //    Parça ID'si, satır/sütun indeksi veya hedef koordinatı KULLANMAZ!
-    //    Yalnızca her parçanın offscreen canvas piksel verisini (RGBA) okur.
+    // 7. KÖR ÇÖZÜCÜ — İNSAN GİBİ ÇÖZEN ÇÖZÜCÜ
+    //    Parça ID'si, satır/sütun indeksi veya hedef koordinat KULLANMAZ.
+    //    Yalnızca her parçanın kendi piksellerini (RGBA) okur ve bir insanın
+    //    yaptığı gibi çalışır:
+    //      1) Her kenarı "inceler": düz mü, çıkıntı mı, girinti mi? Şekli nasıl?
+    //      2) Kenar boyunca resmin rengi/dokusu nasıl akıyor?
+    //      3) Birbirine en çok uyan iki kenarı bulup birleştirir; böylece küçük
+    //         kümeler oluşur, sonra kümeler birbirine eklenir (en emin olduğu önce).
+    //      4) Çelişen bir birleşimi (üst üste binme, düz kenarın ortada kalması,
+    //         uymayan komşu kenar...) reddeder.
+    //    Kesim ölçüleri (pieceW/pieceH/padSize) bir cetvel gibi kullanılır.
     // ---------------------------------------------------------
+    const BS = {
+        GU: 48, GV: 36,        // kenar şeridi ızgarası (u: kenar boyunca, v: kenara dik)
+        V: 0.30,               // şeridin kenarın iki yanındaki yarı genişliği (kenar uzunluğuna oranla)
+        I0: 8, I1: 39,         // karşılaştırılan u penceresi (köşelere komşu parçaların karışmasını önler)
+        PU: 12, PV: 9,         // kaba ızgara (4x4 blok ortalaması)
+        PI0: 2, PI1: 9,
+        CU: 24, CV: 16,        // sınır rengi hücreleri
+        TOPK: 10               // her kenar için ince analize girecek aday sayısı
+    };
+    const DR = [-1, 0, 1, 0];  // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol
+    const DC = [0, 1, 0, -1];
+
     function stopSolver() {
         if (solverRunning) {
             solverAbort = true;
@@ -824,261 +844,218 @@
     }
 
     /**
-     * Parçanın kendi piksel koordinatlarından kontur ve renk özelliklerini çıkarır;
-     * ek döndürme/rasterizasyon yapmadan kenar profillerini ölçer.
+     * Bir parçanın dört kenarını (saat yönünde: üst, sağ, alt, sol) inceler.
+     * Her kenar için:
+     *  - type: 0 düz, +1 çıkıntı (tab), -1 girinti (blank)
+     *  - cov : kenar şeridinin doluluk (alfa) ızgarası  -> şekil karşılaştırması
+     *  - col : sınır boyunca iç renk ortalamaları       -> renk sürekliliği
      */
     function extractBlindFeatures(piece) {
-        const colorHistogram = new Float32Array(64);
-        const piecePixels = piece.canvas.getContext('2d').getImageData(0, 0, piece.boxW, piece.boxH).data;
-        let visiblePixels = 0;
-        for (let y = 0; y < piece.boxH; y += 2) {
-            for (let x = 0; x < piece.boxW; x += 2) {
-                const pixel = (y * piece.boxW + x) * 4;
-                if (piecePixels[pixel + 3] < 128) continue;
-                const bin = ((piecePixels[pixel] >> 6) << 4)
-                          | ((piecePixels[pixel + 1] >> 6) << 2)
-                          | (piecePixels[pixel + 2] >> 6);
-                colorHistogram[bin]++;
-                visiblePixels++;
-            }
-        }
-        if (visiblePixels > 0) {
-            for (let i = 0; i < colorHistogram.length; i++) {
-                colorHistogram[i] /= visiblePixels;
-            }
-        }
+        const W = piece.boxW, H = piece.boxH;
+        const px = piece.canvas.getContext('2d').getImageData(0, 0, W, H).data;
+        const alpha = new Uint8Array(W * H);
+        for (let i = 0; i < W * H; i++) alpha[i] = px[i * 4 + 3];
+        const A = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : alpha[y * W + x];
 
-        const diag = Math.ceil(Math.hypot(piece.boxW, piece.boxH)) + 8;
-        const viewCanvas = document.createElement('canvas');
-        viewCanvas.width = diag;
-        viewCanvas.height = diag;
-        const vCtx = viewCanvas.getContext('2d');
-        const canvasOffsetX = Math.floor((diag - piece.boxW) * 0.5);
-        const canvasOffsetY = Math.floor((diag - piece.boxH) * 0.5);
-        vCtx.drawImage(piece.canvas, canvasOffsetX, canvasOffsetY);
-        const nData = vCtx.getImageData(0, 0, diag, diag).data;
-        const normAngle = 0;
-
-        const sampleBilinear = (fx, fy) => {
-            const x0 = Math.max(0, Math.min(diag - 2, Math.floor(fx)));
-            const y0 = Math.max(0, Math.min(diag - 2, Math.floor(fy)));
-            const tx = Math.max(0, Math.min(1, fx - x0));
-            const ty = Math.max(0, Math.min(1, fy - y0));
-
-            const i00 = (y0 * diag + x0) * 4;
-            const i10 = i00 + 4;
-            const i01 = i00 + diag * 4;
-            const i11 = i01 + 4;
-
-            const w00 = (1 - tx) * (1 - ty);
-            const w10 = tx * (1 - ty);
-            const w01 = (1 - tx) * ty;
-            const w11 = tx * ty;
-
-            return [
-                nData[i00] * w00 + nData[i10] * w10 + nData[i01] * w01 + nData[i11] * w11,
-                nData[i00 + 1] * w00 + nData[i10 + 1] * w10 + nData[i01 + 1] * w01 + nData[i11 + 1] * w11,
-                nData[i00 + 2] * w00 + nData[i10 + 2] * w10 + nData[i01 + 2] * w01 + nData[i11 + 2] * w11,
-                nData[i00 + 3] * w00 + nData[i10 + 3] * w10 + nData[i01 + 3] * w01 + nData[i11 + 3] * w11
-            ];
+        // Alt-piksel doğrulukta doluluk (0..1); piksel merkezleri +0.5'tedir
+        const cov = (x, y) => {
+            const fx = x - 0.5, fy = y - 0.5;
+            const x0 = Math.floor(fx), y0 = Math.floor(fy);
+            const tx = fx - x0, ty = fy - y0;
+            return ((A(x0, y0) * (1 - tx) + A(x0 + 1, y0) * tx) * (1 - ty) +
+                    (A(x0, y0 + 1) * (1 - tx) + A(x0 + 1, y0 + 1) * tx) * ty) / 255;
         };
 
-        // Kesim dikdörtgeni tüm parçalarda ortaktır; alfa konturundan
-        // yeniden tahmin etmek profil hizasını parça bazında kaydırır.
-        const coreLeft = canvasOffsetX + padSize;
-        const coreTop = canvasOffsetY + padSize;
-        const coreW = pieceW;
-        const coreH = pieceH;
-        const coreRight = coreLeft + coreW;
-        const coreBottom = coreTop + coreH;
+        const L = padSize, T = padSize, R = padSize + pieceW, B = padSize + pieceH;
+        const defs = [
+            { ox: L, oy: T, ux: 1, uy: 0, len: pieceW },
+            { ox: R, oy: T, ux: 0, uy: 1, len: pieceH },
+            { ox: R, oy: B, ux: -1, uy: 0, len: pieceW },
+            { ox: L, oy: B, ux: 0, uy: -1, len: pieceH }
+        ];
+        const { GU, GV, V, PU, PV, CU, CV } = BS;
 
-        // 4. 48 noktalı şekil + 2 katmanlı renk & gradyan profili
-        const SAMPLES = 48;
-        const sides = [];
+        const sides = defs.map(d => {
+            d.nx = d.uy;      // dışa bakan normal
+            d.ny = -d.ux;
 
-        for (let sideIdx = 0; sideIdx < 4; sideIdx++) {
-            const rawOffsets = new Float32Array(SAMPLES);
-            const outerColors = [];
-            const innerColors = [];
-            const seamColors = [];
-            const edgeLength = (sideIdx === 0 || sideIdx === 2) ? coreW : coreH;
-            const adjacentEdgeLength = (sideIdx === 0 || sideIdx === 2) ? coreH : coreW;
-            const cornerMargin = Math.min(0.42, 0.26 * adjacentEdgeLength / edgeLength + 0.02);
-            const safeStart = Math.ceil(((cornerMargin - 0.08) / 0.84) * (SAMPLES - 1));
-            const safeEnd = SAMPLES - 1 - safeStart;
-
-            for (let s = 0; s < SAMPLES; s++) {
-                const t = 0.08 + 0.84 * (s / (SAMPLES - 1));
-                let baseX, baseY, nx, ny, span;
-
-                if (sideIdx === 0) {
-                    baseX = coreLeft + t * coreW; baseY = coreTop;
-                    nx = 0; ny = -1; span = coreW * 0.44;
-                } else if (sideIdx === 1) {
-                    baseX = coreRight; baseY = coreTop + t * coreH;
-                    nx = 1; ny = 0; span = coreH * 0.44;
-                } else if (sideIdx === 2) {
-                    baseX = coreRight - t * coreW; baseY = coreBottom;
-                    nx = 0; ny = 1; span = coreW * 0.44;
-                } else {
-                    baseX = coreLeft; baseY = coreBottom - t * coreH;
-                    nx = -1; ny = 0; span = coreH * 0.44;
-                }
-
-                let boundaryOffset = 0;
-                let found = false;
-                seamColors.push([1.5, 4, 8].map(distance => {
-                    const color = sampleBilinear(baseX - nx * distance, baseY - ny * distance);
-                    return [color[0], color[1], color[2]];
-                }));
-                const maxStep = Math.ceil(span);
-                let previousD = maxStep;
-                let previousAlpha = sampleBilinear(baseX + nx * maxStep, baseY + ny * maxStep)[3];
-                for (let d = maxStep; d >= -maxStep; d -= 0.5) {
-                    const px = baseX + nx * d;
-                    const py = baseY + ny * d;
-                    const rgba = sampleBilinear(px, py);
-                    if (rgba[3] > 128) {
-                        const crossing = previousAlpha < 128
-                            ? previousD + (d - previousD) * ((128 - previousAlpha) / (rgba[3] - previousAlpha))
-                            : d;
-                        boundaryOffset = crossing / span;
-                        const cOut = sampleBilinear(baseX + nx * (d - 2.2), baseY + ny * (d - 2.2));
-                        const cIn = sampleBilinear(baseX + nx * (d - 4.5), baseY + ny * (d - 4.5));
-                        outerColors.push([cOut[0], cOut[1], cOut[2]]);
-                        innerColors.push([cIn[0], cIn[1], cIn[2]]);
-                        found = true;
-                        break;
+            // --- Şekil ızgarası ---
+            const grid = new Float32Array(GU * GV);
+            const SS = 3;   // hücre başına SS×SS alt örnek -> hücre alanının ortalaması
+            for (let i = 0; i < GU; i++) {
+                for (let j = 0; j < GV; j++) {
+                    let acc = 0;
+                    for (let a = 0; a < SS; a++) {
+                        const u = (i + (a + 0.5) / SS) / GU * d.len;
+                        for (let b = 0; b < SS; b++) {
+                            const v = (-V + (j + (b + 0.5) / SS) / GV * 2 * V) * d.len;
+                            acc += cov(d.ox + d.ux * u + d.nx * v, d.oy + d.uy * u + d.ny * v);
+                        }
                     }
-                    previousD = d;
-                    previousAlpha = rgba[3];
+                    grid[i * GV + j] = acc / (SS * SS);
                 }
-                if (!found) {
-                    outerColors.push([128, 128, 128]);
-                    innerColors.push([128, 128, 128]);
-                }
-                rawOffsets[s] = boundaryOffset;
             }
 
-            const shapeProfile = new Float32Array(SAMPLES);
-            let maxOut = 0;
-            let maxIn = 0;
-            for (let s = safeStart; s <= safeEnd; s++) {
-                const v = rawOffsets[s];
-                shapeProfile[s] = v;
-                if (v > maxOut) maxOut = v;
-                if (-v > maxIn) maxIn = -v;
+            // --- Tür: boyun hizasında dışarıda/içeride doluluk var mı? ---
+            const delta = Math.max(2, d.len * 0.03);
+            let outCnt = 0, inCnt = 0;
+            const TS = 96;
+            for (let k = 0; k < TS; k++) {
+                const u = (0.15 + 0.7 * (k + 0.5) / TS) * d.len;
+                const bx = d.ox + d.ux * u, by = d.oy + d.uy * u;
+                if (cov(bx + d.nx * delta, by + d.ny * delta) > 0.5) outCnt++;
+                if (cov(bx - d.nx * delta, by - d.ny * delta) < 0.5) inCnt++;
             }
-
+            const fo = outCnt / TS, fi = inCnt / TS;
             let type = 0;
-            if (maxOut > 0.12 && maxOut > maxIn) type = 1;
-            else if (maxIn > 0.12 && maxIn > maxOut) type = -1;
+            if (fo >= 0.05 && fo > fi) type = 1;
+            else if (fi >= 0.05 && fi > fo) type = -1;
 
-            sides.push({
-                type,
-                flatScore: Math.max(maxOut, maxIn),
-                shapeProfile,
-                safeStart,
-                safeEnd,
-                outerColors,
-                innerColors,
-                seamColors
-            });
-        }
+            // --- Kaba ızgara (hızlı ön eleme) ---
+            const pooled = new Float32Array(PU * PV);
+            const bu = GU / PU, bv = GV / PV;
+            for (let pi = 0; pi < PU; pi++) {
+                for (let pj = 0; pj < PV; pj++) {
+                    let s = 0;
+                    for (let a = 0; a < bu; a++) for (let b = 0; b < bv; b++) s += grid[(pi * bu + a) * GV + pj * bv + b];
+                    pooled[pi * PV + pj] = s / (bu * bv);
+                }
+            }
 
-        return {
-            piece,
-            normRotationApplied: normAngle,
-            coreW,
-            coreH,
-            colorHistogram,
-            sides
+            return {
+                type, len: d.len, grid, pooled,
+                colSum: new Float32Array(CU * CV * 3),
+                colCnt: new Uint16Array(CU * CV),
+                d
+            };
+        });
+
+        // --- Sınır rengi: sınır pikselinin biraz içindeki renk (kesim çizgisinin gölgesinden kaçınarak) ---
+        const inset = Math.max(2.5, Math.min(pieceW, pieceH) * 0.025);
+        const colorAt = (x, y) => {
+            const xi = Math.floor(x), yi = Math.floor(y);
+            if (xi < 0 || yi < 0 || xi >= W || yi >= H) return null;
+            const p = (yi * W + xi) * 4;
+            if (px[p + 3] < 200) return null;
+            return [px[p], px[p + 1], px[p + 2]];
         };
-    }
+        for (let y = 0; y < H; y++) {
+            for (let x = 0; x < W; x++) {
+                if (alpha[y * W + x] < 128) continue;
+                if (A(x - 1, y) >= 128 && A(x + 1, y) >= 128 && A(x, y - 1) >= 128 && A(x, y + 1) >= 128) continue;
 
-    /**
-     * İki kenar arasındaki birleşim maliyetini hesaplar:
-     * 1) Girinti-çıkıntı geometrik profil örtüşmesi (RMS + maksimum sapma)
-     * 2) Sınır piksellerinin RGB uyumu ve kenara dik gradyan sürekliliği
-     */
-    function computeEdgeCompatibility(sideA, sideB, histogramCost) {
-        if (sideA.type === 0 || sideB.type === 0) return Infinity;
-        if (sideA.type + sideB.type !== 0) return Infinity;
+                // Bu sınır pikseli hangi kenar şeritlerinde?
+                let inside = null;
+                for (let s = 0; s < 4; s++) {
+                    const sd = sides[s], d = sd.d;
+                    const rx = x + 0.5 - d.ox, ry = y + 0.5 - d.oy;
+                    const u = (rx * d.ux + ry * d.uy) / d.len;
+                    const v = (rx * d.nx + ry * d.ny) / d.len;
+                    if (u < 0.08 || u >= 0.92 || v < -V || v >= V) continue;
+                    const iu = Math.floor(u * CU);
+                    const jv = Math.floor((v + V) / (2 * V) * CV);
+                    (inside || (inside = [])).push([s, jv * CU + iu]);
+                }
+                if (!inside) continue;
 
-        const N = sideA.shapeProfile.length;
-        let shapeErrSq = 0;
-        let maxShapeDiff = 0;
-        let colorErr = 0;
-        let gradErr = 0;
-        let seamErr = 0;
-
-        const start = Math.max(sideA.safeStart, N - 1 - sideB.safeEnd);
-        const end = Math.min(sideA.safeEnd, N - 1 - sideB.safeStart);
-        const sampleCount = end - start + 1;
-        if (sampleCount <= 0) return Infinity;
-
-        for (let i = start; i <= end; i++) {
-            const j = N - 1 - i;
-
-            const sDiff = Math.abs(sideA.shapeProfile[i] + sideB.shapeProfile[j]);
-            shapeErrSq += sDiff * sDiff;
-            if (sDiff > maxShapeDiff) maxShapeDiff = sDiff;
-
-            const oA = sideA.outerColors[i];
-            const oB = sideB.outerColors[j];
-            const dr = oA[0] - oB[0];
-            const dg = oA[1] - oB[1];
-            const db = oA[2] - oB[2];
-            colorErr += Math.sqrt(dr * dr + dg * dg + db * db) / 441.67;
-
-            const iA = sideA.innerColors[i];
-            const iB = sideB.innerColors[j];
-            const gradAR = oA[0] - iA[0], gradAG = oA[1] - iA[1], gradAB = oA[2] - iA[2];
-            const gradBR = iB[0] - oB[0], gradBG = iB[1] - oB[1], gradBB = iB[2] - oB[2];
-            const predDiff = Math.hypot(
-                (oA[0] + gradAR) - oB[0],
-                (oA[1] + gradAG) - oB[1],
-                (oA[2] + gradAB) - oB[2]
-            ) + Math.hypot(
-                (oB[0] - gradBR) - oA[0],
-                (oB[1] - gradBG) - oA[1],
-                (oB[2] - gradBB) - oA[2]
-            );
-            gradErr += predDiff / 883.34;
-
-            for (let layer = 0; layer < sideA.seamColors[i].length; layer++) {
-                const seamA = sideA.seamColors[i][layer];
-                const seamB = sideB.seamColors[j][layer];
-                seamErr += Math.hypot(
-                    seamA[0] - seamB[0],
-                    seamA[1] - seamB[1],
-                    seamA[2] - seamB[2]
-                ) / 441.67;
+                // İçeri yön: çevredeki doluluğun ağırlık merkezi
+                let gx = 0, gy = 0;
+                for (let dy = -3; dy <= 3; dy++) {
+                    for (let dx = -3; dx <= 3; dx++) {
+                        const a = A(x + dx, y + dy) / 255;
+                        gx += a * dx; gy += a * dy;
+                    }
+                }
+                const gl = Math.hypot(gx, gy);
+                if (gl < 0.5) continue;
+                gx /= gl; gy /= gl;
+                let c = colorAt(x + 0.5 + gx * inset, y + 0.5 + gy * inset)
+                     || colorAt(x + 0.5 + gx * inset * 0.5, y + 0.5 + gy * inset * 0.5);
+                if (!c) continue;
+                for (const [s, cell] of inside) {
+                    const sd = sides[s];
+                    sd.colSum[cell * 3] += c[0];
+                    sd.colSum[cell * 3 + 1] += c[1];
+                    sd.colSum[cell * 3 + 2] += c[2];
+                    sd.colCnt[cell]++;
+                }
             }
         }
-
-        const shapeRms = Math.sqrt(shapeErrSq / sampleCount);
-        colorErr /= sampleCount;
-        gradErr /= sampleCount;
-        seamErr /= sampleCount * sideA.seamColors[0].length;
-
-        if (shapeRms > 0.48 || maxShapeDiff > 0.82) return Infinity;
-
-        return shapeRms * 3.0 + colorErr * 1.4 + gradErr * 1.1 + seamErr * 1.5 + histogramCost * 0.15;
+        sides.forEach(s => delete s.d);
+        return { piece, sides };
     }
 
-    function compareColorHistograms(histogramA, histogramB) {
-        let distance = 0;
-        for (let i = 0; i < histogramA.length; i++) {
-            distance += Math.abs(histogramA[i] - histogramB[i]);
+    /** İki kenarın şekil tamamlayıcılığı: A'nın dolu yeri B'nin boş yeri olmalı (0 = mükemmel). */
+    function shapeCost(sa, sb) {
+        const { GU, GV, I0, I1 } = BS;
+        const a = sa.grid, b = sb.grid;
+        let sum = 0;
+        for (let i = I0; i <= I1; i++) {
+            const ia = i * GV;
+            const ib = (GU - 1 - i) * GV + (GV - 1);
+            for (let j = 0; j < GV; j++) {
+                if (j === GV / 2 - 1 || j === GV / 2) continue;   // kesim çizgisinin kendisi: alt-piksel gürültüsü, şekil bilgisi yok
+                sum += Math.abs(a[ia + j] + b[ib - j] - 1);
+            }
         }
-        return distance * 0.5;
+        return sum / ((I1 - I0 + 1) * (GV - 2));
     }
 
-    /**
-     * Düz kenar sayısından gerçek ızgara boyutlarını (R x C) ID'siz çıkarır
-     * ve tüm 4N x 4N ikili kenar uyumluluk matrisini + Karşılıklı En İyi Eşleşmeleri (Best-Buddy) kurar.
-     */
+    function coarseShapeCost(sa, sb) {
+        const { PU, PV, PI0, PI1 } = BS;
+        const a = sa.pooled, b = sb.pooled;
+        let sum = 0;
+        for (let i = PI0; i <= PI1; i++) {
+            const ia = i * PV;
+            const ib = (PU - 1 - i) * PV + (PV - 1);
+            for (let j = 0; j < PV; j++) sum += Math.abs(a[ia + j] + b[ib - j] - 1);
+        }
+        return sum / ((PI1 - PI0 + 1) * PV);
+    }
+
+    /** Sınır boyunca renk sürekliliği (0..1, küçük = uyumlu). */
+    function colorCost(sa, sb) {
+        const { CU, CV } = BS;
+        let sum = 0, n = 0;
+        for (let j = 0; j < CV; j++) {
+            for (let i = 0; i < CU; i++) {
+                const ca = j * CU + i;
+                const cb = (CV - 1 - j) * CU + (CU - 1 - i);
+                const na = sa.colCnt[ca], nb = sb.colCnt[cb];
+                if (!na || !nb) continue;
+                const dr = sa.colSum[ca * 3] / na - sb.colSum[cb * 3] / nb;
+                const dg = sa.colSum[ca * 3 + 1] / na - sb.colSum[cb * 3 + 1] / nb;
+                const db = sa.colSum[ca * 3 + 2] / na - sb.colSum[cb * 3 + 2] / nb;
+                sum += Math.sqrt(dr * dr + dg * dg + db * db) / 441.67;
+                n++;
+            }
+        }
+        return n >= 3 ? sum / n : 0.2;
+    }
+
+    function sidesCanMeet(sa, sb) {
+        return sa.type !== 0 && sa.type + sb.type === 0 && Math.abs(sa.len - sb.len) < 1.5;
+    }
+
+    function clusterStats(members, flatMask) {
+        const st = { minR: Infinity, maxR: -Infinity, minC: Infinity, maxC: -Infinity, fl: [null, null, null, null], ok: true };
+        for (const m of members) {
+            if (m.r < st.minR) st.minR = m.r;
+            if (m.r > st.maxR) st.maxR = m.r;
+            if (m.c < st.minC) st.minC = m.c;
+            if (m.c > st.maxC) st.maxC = m.c;
+            const mask = flatMask[m.pi];
+            if (!mask) continue;
+            for (let d = 0; d < 4; d++) {
+                if (!(mask & (1 << ((d - m.rot + 8) & 3)))) continue;
+                const coord = (d & 1) ? m.c : m.r;
+                if (st.fl[d] === null) st.fl[d] = coord;
+                else if (st.fl[d] !== coord) st.ok = false;
+            }
+        }
+        return st;
+    }
+
     async function runBlindSolver() {
         if (pieces.length <= 1) {
             showToast('Çözülecek birden fazla parça yok.', false);
@@ -1096,548 +1073,371 @@
         solveBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
         solveBtn.classList.add('bg-rose-600', 'hover:bg-rose-500');
 
-        const N = pieces.length;
-        showToast('Kör Çözücü: Sub-pixel açı ve kontur analizi yapılıyor...', true, 5);
-        await new Promise(r => setTimeout(r, 25));
+        const P = pieces.slice();
+        const N = P.length;
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        let lastYield = performance.now();
+        // Tarayıcı donmasın diye düzenli aralıklarla nefes al; durdurulduysa true döner
+        const breathe = async (msg, pct, force = false) => {
+            const now = performance.now();
+            if (!force && now - lastYield < 40) return solverAbort;
+            showToast(msg, true, pct);
+            await sleep(0);
+            lastYield = performance.now();
+            return solverAbort;
+        };
 
-        // 1. Aşama: Tüm parçaların görsel & geometrik özelliklerini çıkar
-        const features = [];
+        showToast('Kör Çözücü: Parçalar tek tek inceleniyor...', true, 3);
+        await sleep(25);
+
+        // ---------- 1. Her parçanın kenarlarını incele ----------
+        const feats = [];
         for (let i = 0; i < N; i++) {
-            if (solverAbort) return;
-            features.push(extractBlindFeatures(pieces[i]));
-            if (i % 20 === 0) {
-                const pct = Math.round((i / N) * 35);
-                showToast(`Kör Çözücü: Özellik çıkarımı (${i}/${N})`, true, pct);
-                await new Promise(r => setTimeout(r, 0));
-            }
+            feats.push(extractBlindFeatures(P[i]));
+            if (await breathe(`Kör Çözücü: Kenarlar inceleniyor (${i + 1}/${N})`, 3 + (i / N) * 32)) return;
         }
-
-        // 2. Aşama: 4N x 4N İkili Uyumluluk Matrisi Ön Hesabı
-        showToast('Kör Çözücü: 4N × 4N uyumluluk matrisi hesaplanıyor...', true, 40);
-        await new Promise(r => setTimeout(r, 15));
-
-        const totalEdges = N * 4;
-        const compatMatrix = new Float32Array(totalEdges * totalEdges);
-        compatMatrix.fill(Infinity);
-        const bestPartner = new Int32Array(totalEdges).fill(-1);
-        const bestPartnerCost = new Float32Array(totalEdges).fill(Infinity);
-        const secondPartnerCost = new Float32Array(totalEdges).fill(Infinity);
-
+        const E = N * 4;
+        const edgeSide = new Array(E);
+        const flatMask = new Uint8Array(N);
+        let flatTotal = 0;
         for (let i = 0; i < N; i++) {
-            if (solverAbort) return;
-            const histogramCosts = new Float32Array(N);
-            for (let j = i + 1; j < N; j++) {
-                histogramCosts[j] = compareColorHistograms(
-                    features[i].colorHistogram,
-                    features[j].colorHistogram
-                );
-            }
-            for (let si = 0; si < 4; si++) {
-                const eA = i * 4 + si;
-                const sideA = features[i].sides[si];
-                if (sideA.type === 0) continue;
-
-                for (let j = i + 1; j < N; j++) {
-                    const histogramCost = histogramCosts[j];
-                    for (let sj = 0; sj < 4; sj++) {
-                        const eB = j * 4 + sj;
-                        const sideB = features[j].sides[sj];
-                        if (sideA.type + sideB.type !== 0) continue;
-
-                        const cost = computeEdgeCompatibility(sideA, sideB, histogramCost);
-                        if (isFinite(cost)) {
-                            compatMatrix[eA * totalEdges + eB] = cost;
-                            compatMatrix[eB * totalEdges + eA] = cost;
-
-                            if (cost < bestPartnerCost[eA]) {
-                                secondPartnerCost[eA] = bestPartnerCost[eA];
-                                bestPartnerCost[eA] = cost;
-                                bestPartner[eA] = eB;
-                            } else if (cost < secondPartnerCost[eA]) {
-                                secondPartnerCost[eA] = cost;
-                            }
-                            if (cost < bestPartnerCost[eB]) {
-                                secondPartnerCost[eB] = bestPartnerCost[eB];
-                                bestPartnerCost[eB] = cost;
-                                bestPartner[eB] = eA;
-                            } else if (cost < secondPartnerCost[eB]) {
-                                secondPartnerCost[eB] = cost;
-                            }
-                        }
-                    }
-                }
-            }
-            if (i % 35 === 0) {
-                const pct = 40 + Math.round((i / N) * 25);
-                showToast(`Kör Çözücü: Eşleşme matrisi (${i}/${N})`, true, pct);
-                await new Promise(r => setTimeout(r, 0));
-            }
-        }
-
-        // Karşılıklı en iyi eşleşmeleri kullan; yalnızca iki kenar da
-        // alternatiflerinden belirgin biçimde iyiyse eşleşmeyi zorunlu kıl.
-        const trustedPartner = new Int32Array(totalEdges).fill(-1);
-        const TRUSTED_MATCH_MARGIN = 0.15;
-        for (let eA = 0; eA < totalEdges; eA++) {
-            const eB = bestPartner[eA];
-            if (eB !== -1 && bestPartner[eB] === eA) {
-                compatMatrix[eA * totalEdges + eB] *= 0.58;
-                compatMatrix[eB * totalEdges + eA] *= 0.58;
-                const marginA = secondPartnerCost[eA] - bestPartnerCost[eA];
-                const marginB = secondPartnerCost[eB] - bestPartnerCost[eB];
-                if (eA < eB && Math.min(marginA, marginB) >= TRUSTED_MATCH_MARGIN) {
-                    trustedPartner[eA] = eB;
-                    trustedPartner[eB] = eA;
-                }
-            }
-        }
-        // 3. Aşama: Düz kenar sayısından gerçek ızgara boyutlarını (targetR x targetC) çıkar
-        let flatEdgeCount = 0;
-        const flatCounts = new Int32Array(N);
-        for (let i = 0; i < N; i++) {
-            let f = 0;
             for (let s = 0; s < 4; s++) {
-                if (features[i].sides[s].type === 0) f++;
+                const sd = feats[i].sides[s];
+                edgeSide[i * 4 + s] = sd;
+                if (sd.type === 0) { flatMask[i] |= (1 << s); flatTotal++; }
             }
-            flatCounts[i] = f;
-            flatEdgeCount += f;
         }
 
-        let targetR = rows;
-        let targetC = cols;
-        let bestDimDiff = Infinity;
-        for (let r = 1; r <= N; r++) {
-            if (N % r === 0) {
-                const c = N / r;
-                const expectedFlat = (r === 1 || c === 1) ? (2 * r * c + 2) : 2 * (r + c);
-                const diff = Math.abs(expectedFlat - flatEdgeCount);
-                if (diff < bestDimDiff) {
-                    bestDimDiff = diff;
-                    targetR = r;
-                    targetC = c;
+        // ---------- 2. Düz kenar sayısından bulmaca boyutunu çıkar (varsa) ----------
+        let dimR = 0, dimC = 0;
+        {
+            const found = [];
+            for (let r = 2; r * r <= N; r++) {
+                if (N % r === 0) {
+                    const c = N / r;
+                    if (2 * (r + c) === flatTotal) found.push([r, c]);
                 }
             }
+            if (found.length === 1) { dimR = found[0][0]; dimC = found[0][1]; }
+            else if (flatTotal === 2 * N + 2) { dimR = 1; dimC = N; }
         }
 
-        // Köşe parçası (tohum) seç: düz kenar skoru en düşük 2 bitişik kenara sahip parça
-        let seedIdx = 0;
-        let seedRot = 0;
-        let bestCornerScore = Infinity;
+        // ---------- 3. Aday eşleşmeler: kaba eleme -> ince şekil + renk ----------
+        const tabs = [], blanks = [];
+        for (let e = 0; e < E; e++) {
+            const t = edgeSide[e].type;
+            if (t === 1) tabs.push(e); else if (t === -1) blanks.push(e);
+        }
+        const nT = tabs.length, nB = blanks.length;
+        const K = BS.TOPK;
+
+        const rowTop = Array.from({ length: nT }, () => []);
+        const colTop = Array.from({ length: nB }, () => []);
+        const pushTop = (arr, b, c) => {
+            if (arr.length === K && c >= arr[K - 1][1]) return;
+            let p = arr.length < K ? arr.length : K - 1;
+            if (arr.length < K) arr.push([b, c]);
+            else arr[K - 1] = [b, c];
+            while (p > 0 && arr[p - 1][1] > arr[p][1]) { const t = arr[p]; arr[p] = arr[p - 1]; arr[p - 1] = t; p--; }
+        };
+        for (let ti = 0; ti < nT; ti++) {
+            const ea = tabs[ti], sa = edgeSide[ea], pa = ea >> 2;
+            for (let bi = 0; bi < nB; bi++) {
+                const eb = blanks[bi];
+                if ((eb >> 2) === pa) continue;
+                const sb = edgeSide[eb];
+                if (Math.abs(sa.len - sb.len) >= 1.5) continue;
+                const c = coarseShapeCost(sa, sb);
+                pushTop(rowTop[ti], bi, c);
+                pushTop(colTop[bi], ti, c);
+            }
+            if (await breathe(`Kör Çözücü: Kenarlar eşleştiriliyor (${ti + 1}/${nT})`, 35 + (ti / Math.max(1, nT)) * 25)) return;
+        }
+
+        // Aday çiftlerin ince maliyetini hesapla
+        const SHAPE_W = 50, COLOR_W = 4;
+        const pairMap = new Map();           // anahtar -> {a, b, shape, color, total}
+        const keyOf = (a, b) => a < b ? a * E + b : b * E + a;
+        const evalPair = (ea, eb) => {
+            const key = keyOf(ea, eb);
+            let rec = pairMap.get(key);
+            if (rec) return rec;
+            const sa = edgeSide[ea], sb = edgeSide[eb];
+            if (!sidesCanMeet(sa, sb)) { rec = { shape: Infinity, color: 1, total: Infinity }; pairMap.set(key, rec); return rec; }
+            const shape = shapeCost(sa, sb);
+            const color = colorCost(sa, sb);
+            rec = { shape, color, total: shape * SHAPE_W + color * COLOR_W };
+            pairMap.set(key, rec);
+            return rec;
+        };
+        const cands = Array.from({ length: E }, () => []);   // kenar -> [{o, total}]
+        const addCand = (ea, eb) => {
+            const rec = evalPair(ea, eb);
+            if (!isFinite(rec.total)) return;
+            const la = cands[ea];
+            for (const x of la) if (x.o === eb) return;
+            la.push({ o: eb, total: rec.total });
+            cands[eb].push({ o: ea, total: rec.total });
+        };
+        for (let ti = 0; ti < nT; ti++) for (const [bi] of rowTop[ti]) addCand(tabs[ti], blanks[bi]);
+        for (let bi = 0; bi < nB; bi++) for (const [ti] of colTop[bi]) addCand(tabs[ti], blanks[bi]);
+        for (const l of cands) l.sort((x, y) => x.total - y.total);
+        if (await breathe('Kör Çözücü: Aday eşleşmeler hazır...', 62, true)) return;
+
+        // ---------- 4. Kümeleri birleştir ----------
+        const clusters = [];
+        const clusterOf = new Int32Array(N);
+        const memberOf = new Array(N);
+        const cellKey = (r, c) => (r + 4096) * 8192 + (c + 4096);
         for (let i = 0; i < N; i++) {
-            for (let r = 0; r < 4; r++) {
-                const topS = features[i].sides[(0 - r + 4) % 4];
-                const leftS = features[i].sides[(3 - r + 4) % 4];
-                const rightS = features[i].sides[(1 - r + 4) % 4];
-                const botS = features[i].sides[(2 - r + 4) % 4];
-                if (topS.type !== 0 || leftS.type !== 0) continue;
-                if (targetC > 1 && rightS.type === 0) continue;
-                if (targetR > 1 && botS.type === 0) continue;
-                const cScore = topS.flatScore + leftS.flatScore
-                             + (targetC === 1 ? rightS.flatScore : 0)
-                             + (targetR === 1 ? botS.flatScore : 0);
-                if (cScore < bestCornerScore) {
-                    bestCornerScore = cScore;
-                    seedIdx = i;
-                    seedRot = r;
-                }
-            }
+            const m = { pi: i, r: 0, c: 0, rot: 0 };
+            memberOf[i] = m;
+            const cl = { id: i, members: [m], cells: new Map([[cellKey(0, 0), m]]), alive: true, st: null };
+            cl.st = clusterStats(cl.members, flatMask);
+            clusters.push(cl);
+            clusterOf[i] = i;
         }
 
-        const seedFeat = features[seedIdx];
-        const effW = (seedRot % 2 === 0) ? seedFeat.coreW : seedFeat.coreH;
-        const effH = (seedRot % 2 === 0) ? seedFeat.coreH : seedFeat.coreW;
-        if ((targetC >= targetR) !== (effW >= effH) && targetR !== targetC) {
-            [targetR, targetC] = [targetC, targetR];
-        }
-
-        // 4. Aşama: Dış Çerçeve Öncelikli ve Geri İzlemeli (Backtracking) Izgara Çözücü
-        showToast('Kör Çözücü: Çerçeve kilitli geri izlemeli arama başlatılıyor...', true, 68);
-        await new Promise(r => setTimeout(r, 15));
-
-        const gridSlot = Array.from({ length: targetR }, () => Array(targetC).fill(null));
-        const used = new Uint8Array(N);
-
-        // Yerleştirme sırası: Önce dış çerçeve (saat yönünde spiral), sonra iç hücreler
-        const order = [];
-        let top = 0, bottom = targetR - 1, left = 0, right = targetC - 1;
-        while (top <= bottom && left <= right) {
-            for (let c = left; c <= right; c++) order.push([top, c]);
-            top++;
-            for (let r = top; r <= bottom; r++) order.push([r, right]);
-            right--;
-            if (top <= bottom) {
-                for (let c = right; c >= left; c--) order.push([bottom, c]);
-                bottom--;
-            }
-            if (left <= right) {
-                for (let r = bottom; r >= top; r--) order.push([r, left]);
-                left++;
-            }
-        }
-
-        gridSlot[0][0] = { featIdx: seedIdx, rot: seedRot };
-        used[seedIdx] = 1;
-
-        const getSideType = (featIdx, rot, dir) => features[featIdx].sides[(dir - rot + 4) % 4].type;
-        const getEdgeId = (featIdx, rot, dir) => featIdx * 4 + ((dir - rot + 4) % 4);
-
-        let searchNodes = 0;
-        const MAX_BACKTRACKS = N <= 64 ? 5000000 : 200000;
-        let bestDepth = 1;
-        let bestSnapshot = gridSlot.map(row => row.slice());
-        let bestSolutionCost = Infinity;
-        let bestSolutionSnapshot = null;
-        const chooseNextCell = (enforceTrustedMatches) => {
-            let maxPlacedNeighbors = 0;
-            const frontier = [];
-            for (const [r, c] of order) {
-                if (gridSlot[r][c]) continue;
-                const neighbors = [
-                    r > 0 ? gridSlot[r - 1][c] : null,
-                    c < targetC - 1 ? gridSlot[r][c + 1] : null,
-                    r < targetR - 1 ? gridSlot[r + 1][c] : null,
-                    c > 0 ? gridSlot[r][c - 1] : null
-                ];
-                const placedNeighbors = neighbors.filter(Boolean).length;
-                if (!placedNeighbors) continue;
-                if (placedNeighbors > maxPlacedNeighbors) {
-                    maxPlacedNeighbors = placedNeighbors;
-                    frontier.length = 0;
-                }
-                if (placedNeighbors === maxPlacedNeighbors) frontier.push({ r, c, neighbors, placedNeighbors });
-            }
-
-            let selected = null;
-            let fewestCandidates = Infinity;
-            for (const { r, c, neighbors, placedNeighbors } of frontier) {
-                let candidateCount = 0;
-                for (let candIdx = 0; candIdx < N; candIdx++) {
-                    if (used[candIdx]) continue;
-                    for (let rot = 0; rot < 4; rot++) {
-                        if ((getSideType(candIdx, rot, 0) === 0) !== (r === 0)
-                            || (getSideType(candIdx, rot, 1) === 0) !== (c === targetC - 1)
-                            || (getSideType(candIdx, rot, 2) === 0) !== (r === targetR - 1)
-                            || (getSideType(candIdx, rot, 3) === 0) !== (c === 0)) continue;
-
-                        let compatible = true;
-                        for (let dir = 0; dir < 4 && compatible; dir++) {
-                            const neighbor = neighbors[dir];
-                            if (!neighbor) continue;
-                            const edgeA = getEdgeId(neighbor.featIdx, neighbor.rot, (dir + 2) % 4);
-                            const edgeB = getEdgeId(candIdx, rot, dir);
-                            if (!isFinite(compatMatrix[edgeA * totalEdges + edgeB])
-                                || (enforceTrustedMatches && (
-                                    (trustedPartner[edgeA] !== -1 && trustedPartner[edgeA] !== edgeB)
-                                    || (trustedPartner[edgeB] !== -1 && trustedPartner[edgeB] !== edgeA)
-                                ))) compatible = false;
-                        }
-                        if (compatible) candidateCount++;
-                    }
-                }
-
-                if (candidateCount < fewestCandidates) {
-                    selected = [r, c];
-                    fewestCandidates = candidateCount;
-                    if (candidateCount === 0) return selected;
-                }
-            }
-            return selected || order.find(([r, c]) => !gridSlot[r][c]);
-        };
-        const search = (step, currentCost, enforceTrustedMatches = true) => {
-            if (solverAbort || searchNodes++ >= MAX_BACKTRACKS) return false;
-            if (step > bestDepth) {
-                bestDepth = step;
-                bestSnapshot = gridSlot.map(row => row.slice());
-            }
-            if (step >= order.length) {
-                if (currentCost < bestSolutionCost) {
-                    bestSolutionCost = currentCost;
-                    bestSolutionSnapshot = gridSlot.map(row => row.slice());
-                }
-                return false;
-            }
-            if (currentCost >= bestSolutionCost) return false;
-
-            const nextCell = chooseNextCell(enforceTrustedMatches);
-            if (!nextCell) return false;
-            const [r, c] = nextCell;
-            const reqTopFlat = (r === 0);
-            const reqBottomFlat = (r === targetR - 1);
-            const reqLeftFlat = (c === 0);
-            const reqRightFlat = (c === targetC - 1);
-
-            const nTop = r > 0 ? gridSlot[r - 1][c] : null;
-            const nBottom = r < targetR - 1 ? gridSlot[r + 1][c] : null;
-            const nLeft = c > 0 ? gridSlot[r][c - 1] : null;
-            const nRight = c < targetC - 1 ? gridSlot[r][c + 1] : null;
-
-            const candidates = [];
-
-            for (let candIdx = 0; candIdx < N; candIdx++) {
-                if (used[candIdx]) continue;
-
-                for (let rot = 0; rot < 4; rot++) {
-                    // Dış sınır düz kenar kısıtları
-                    if ((getSideType(candIdx, rot, 0) === 0) !== reqTopFlat) continue;
-                    if ((getSideType(candIdx, rot, 1) === 0) !== reqRightFlat) continue;
-                    if ((getSideType(candIdx, rot, 2) === 0) !== reqBottomFlat) continue;
-                    if ((getSideType(candIdx, rot, 3) === 0) !== reqLeftFlat) continue;
-
-                    let costSum = 0;
-                    let links = 0;
-                    let ok = true;
-
-                    if (nTop) {
-                        const edgeTop = getEdgeId(nTop.featIdx, nTop.rot, 2);
-                        const edgeBottom = getEdgeId(candIdx, rot, 0);
-                        if (enforceTrustedMatches && (
-                            (trustedPartner[edgeTop] !== -1 && trustedPartner[edgeTop] !== edgeBottom)
-                            || (trustedPartner[edgeBottom] !== -1 && trustedPartner[edgeBottom] !== edgeTop)
-                        )) ok = false;
-                        const cTop = compatMatrix[edgeTop * totalEdges + edgeBottom];
-                        if (!isFinite(cTop)) { ok = false; } else { costSum += cTop; links++; }
-                    }
-                    if (ok && nBottom) {
-                        const edgeBottom = getEdgeId(nBottom.featIdx, nBottom.rot, 0);
-                        const edgeTop = getEdgeId(candIdx, rot, 2);
-                        if (enforceTrustedMatches && (
-                            (trustedPartner[edgeBottom] !== -1 && trustedPartner[edgeBottom] !== edgeTop)
-                            || (trustedPartner[edgeTop] !== -1 && trustedPartner[edgeTop] !== edgeBottom)
-                        )) ok = false;
-                        const cBot = compatMatrix[edgeBottom * totalEdges + edgeTop];
-                        if (!isFinite(cBot)) { ok = false; } else { costSum += cBot; links++; }
-                    }
-                    if (ok && nLeft) {
-                        const edgeRight = getEdgeId(nLeft.featIdx, nLeft.rot, 1);
-                        const edgeLeft = getEdgeId(candIdx, rot, 3);
-                        if (enforceTrustedMatches && (
-                            (trustedPartner[edgeRight] !== -1 && trustedPartner[edgeRight] !== edgeLeft)
-                            || (trustedPartner[edgeLeft] !== -1 && trustedPartner[edgeLeft] !== edgeRight)
-                        )) ok = false;
-                        const cL = compatMatrix[edgeRight * totalEdges + edgeLeft];
-                        if (!isFinite(cL)) { ok = false; } else { costSum += cL; links++; }
-                    }
-                    if (ok && nRight) {
-                        const edgeLeft = getEdgeId(nRight.featIdx, nRight.rot, 3);
-                        const edgeRight = getEdgeId(candIdx, rot, 1);
-                        if (enforceTrustedMatches && (
-                            (trustedPartner[edgeLeft] !== -1 && trustedPartner[edgeLeft] !== edgeRight)
-                            || (trustedPartner[edgeRight] !== -1 && trustedPartner[edgeRight] !== edgeLeft)
-                        )) ok = false;
-                        const cR = compatMatrix[edgeLeft * totalEdges + edgeRight];
-                        if (!isFinite(cR)) { ok = false; } else { costSum += cR; links++; }
-                    }
-
-                    if (ok && links > 0) {
-                        candidates.push({ featIdx: candIdx, rot, score: costSum / links, addedCost: costSum });
-                    }
-                }
-            }
-
-            candidates.sort((a, b) => a.score - b.score);
-
-            // İç hücrelerde görsel/renk uyumu yanıltıcı olabileceği için
-            // daha geniş bir dal araması yap; büyük bulmacalarda arama sınırlıdır.
-            const branchLimit = Math.min(candidates.length, N <= 64 ? candidates.length : 16);
-            for (let k = 0; k < branchLimit; k++) {
-                const cand = candidates[k];
-                gridSlot[r][c] = { featIdx: cand.featIdx, rot: cand.rot };
-                used[cand.featIdx] = 1;
-
-                search(step + 1, currentCost + cand.addedCost, enforceTrustedMatches);
-
-                used[cand.featIdx] = 0;
-                gridSlot[r][c] = null;
-                if (searchNodes >= MAX_BACKTRACKS) return false;
-            }
-
-            return false;
+        const ACCEPT_TOTAL = 3.0;     // bir kenar çiftini "uyuyor" saymak için en yüksek maliyet
+        const ACCEPT_SHAPE = 0.07;
+        const edgeOk = (ea, eb) => {
+            const rec = evalPair(ea, eb);
+            return isFinite(rec.total) && rec.total <= ACCEPT_TOTAL && rec.shape <= ACCEPT_SHAPE;
         };
 
-        search(1, 0);
-        let solvedFull = bestSolutionSnapshot !== null;
-        if (!solvedFull && trustedPartner.some(edgeId => edgeId !== -1)) {
-            gridSlot.forEach(row => row.fill(null));
-            gridSlot[0][0] = { featIdx: seedIdx, rot: seedRot };
-            used.fill(0);
-            used[seedIdx] = 1;
-            searchNodes = 0;
-            bestDepth = 1;
-            bestSnapshot = gridSlot.map(row => row.slice());
-            search(1, 0, false);
-            solvedFull = bestSolutionSnapshot !== null;
-        }
-        const finalGrid = solvedFull ? bestSolutionSnapshot : bestSnapshot;
-        if (solvedFull && N <= 64) {
-            const evaluateGrid = () => {
-                let cost = 0;
-                for (let r = 0; r < targetR; r++) {
-                    for (let c = 0; c < targetC; c++) {
-                        const cell = finalGrid[r][c];
-                        if (!cell) return Infinity;
-                        if ((getSideType(cell.featIdx, cell.rot, 0) === 0) !== (r === 0)
-                            || (getSideType(cell.featIdx, cell.rot, 1) === 0) !== (c === targetC - 1)
-                            || (getSideType(cell.featIdx, cell.rot, 2) === 0) !== (r === targetR - 1)
-                            || (getSideType(cell.featIdx, cell.rot, 3) === 0) !== (c === 0)) return Infinity;
+        const tryMerge = (ea, eb) => {
+            let xp = ea >> 2, xs = ea & 3, yp = eb >> 2, ys = eb & 3;
+            if (clusterOf[xp] === clusterOf[yp]) return false;
+            let X = clusters[clusterOf[xp]], Y = clusters[clusterOf[yp]];
+            if (X.members.length < Y.members.length) {
+                [X, Y] = [Y, X];
+                [xp, yp] = [yp, xp];
+                [xs, ys] = [ys, xs];
+            }
+            const mx = memberOf[xp], my = memberOf[yp];
+            const dA = (xs + mx.rot) & 3;              // X'in bu kenarı hangi yöne bakıyor
+            const needRot = (dA + 2 - ys + 8) & 3;     // Y'nin karşı yöne bakması için gereken dönüş
+            const k = (needRot - my.rot + 8) & 3;      // Y kümesine uygulanacak 90° dönüş sayısı
+            const rotate = (r, c) => { for (let t = 0; t < k; t++) { const nr = c, nc = -r; r = nr; c = nc; } return [r, c]; };
+            const [yr, yc] = rotate(my.r, my.c);
+            const tr0 = mx.r + DR[dA] - yr;
+            const tc0 = mx.c + DC[dA] - yc;
 
-                        for (const [dr, dc, dir] of [[0, 1, 1], [1, 0, 2]]) {
-                            const nr = r + dr, nc = c + dc;
-                            if (nr >= targetR || nc >= targetC) continue;
-                            const neighbor = finalGrid[nr][nc];
-                            const edgeA = getEdgeId(cell.featIdx, cell.rot, dir);
-                            const edgeB = getEdgeId(neighbor.featIdx, neighbor.rot, (dir + 2) % 4);
-                            if ((trustedPartner[edgeA] !== -1 && trustedPartner[edgeA] !== edgeB)
-                                || (trustedPartner[edgeB] !== -1 && trustedPartner[edgeB] !== edgeA)) return Infinity;
-                            const edgeCost = compatMatrix[edgeA * totalEdges + edgeB];
-                            if (!isFinite(edgeCost)) return Infinity;
-                            cost += edgeCost;
-                        }
-                    }
+            const tm = new Array(Y.members.length);
+            for (let i = 0; i < tm.length; i++) {
+                const m = Y.members[i];
+                const [r, c] = rotate(m.r, m.c);
+                tm[i] = { pi: m.pi, r: r + tr0, c: c + tc0, rot: (m.rot + k) & 3 };
+            }
+            // Üst üste binme?
+            for (const m of tm) if (X.cells.has(cellKey(m.r, m.c))) return false;
+            // Yeni komşu olan tüm kenarlar uyuyor mu?
+            for (const m of tm) {
+                for (let d = 0; d < 4; d++) {
+                    const q = X.cells.get(cellKey(m.r + DR[d], m.c + DC[d]));
+                    if (!q) continue;
+                    const eP = m.pi * 4 + ((d - m.rot + 8) & 3);
+                    const eQ = q.pi * 4 + ((d + 2 - q.rot + 8) & 3);
+                    if (!edgeOk(eP, eQ)) return false;
                 }
-                return cost;
+            }
+            // Düz kenarlar ve toplam boyut tutarlı mı?
+            const sy = clusterStats(tm, flatMask);
+            if (!sy.ok) return false;
+            const sx = X.st;
+            const st = {
+                minR: Math.min(sx.minR, sy.minR), maxR: Math.max(sx.maxR, sy.maxR),
+                minC: Math.min(sx.minC, sy.minC), maxC: Math.max(sx.maxC, sy.maxC),
+                fl: [null, null, null, null], ok: true
             };
+            for (let d = 0; d < 4; d++) {
+                const a = sx.fl[d], b = sy.fl[d];
+                if (a !== null && b !== null && a !== b) return false;
+                st.fl[d] = a !== null ? a : b;
+            }
+            if (st.fl[0] !== null && st.minR < st.fl[0]) return false;
+            if (st.fl[2] !== null && st.maxR > st.fl[2]) return false;
+            if (st.fl[3] !== null && st.minC < st.fl[3]) return false;
+            if (st.fl[1] !== null && st.maxC > st.fl[1]) return false;
+            const h = st.maxR - st.minR + 1, w = st.maxC - st.minC + 1;
+            if (dimR) {
+                const fits = (h <= dimR && w <= dimC) || (h <= dimC && w <= dimR);
+                if (!fits) return false;
+            }
 
-            let currentCost = evaluateGrid();
-            const positions = order;
-            for (let pass = 0; pass < 2; pass++) {
-                let bestCost = currentCost;
-                let bestMove = null;
-                for (let i = 0; i < positions.length; i++) {
-                    const [rA, cA] = positions[i];
-                    const cellA = finalGrid[rA][cA];
-                    for (let j = i + 1; j < positions.length; j++) {
-                        const [rB, cB] = positions[j];
-                        const cellB = finalGrid[rB][cB];
-                        for (let rotA = 0; rotA < 4; rotA++) {
-                            for (let rotB = 0; rotB < 4; rotB++) {
-                                finalGrid[rA][cA] = { featIdx: cellB.featIdx, rot: rotA };
-                                finalGrid[rB][cB] = { featIdx: cellA.featIdx, rot: rotB };
-                                const candidateCost = evaluateGrid();
-                                if (candidateCost < bestCost - 1e-6) {
-                                    bestCost = candidateCost;
-                                    bestMove = { rA, cA, rB, cB, featA: cellA.featIdx, featB: cellB.featIdx, rotA, rotB };
-                                }
-                            }
+            // Onaylandı: Y'yi X'e kat
+            for (let i = 0; i < tm.length; i++) {
+                const m = Y.members[i];
+                m.r = tm[i].r; m.c = tm[i].c; m.rot = tm[i].rot;
+                X.members.push(m);
+                X.cells.set(cellKey(m.r, m.c), m);
+                clusterOf[m.pi] = X.id;
+            }
+            X.st = st;
+            Y.alive = false;
+            Y.members = []; Y.cells = null;
+            return true;
+        };
+
+        // Bir kenarın karşısındaki hücre doluysa kenar "kapanmıştır": artık rakip sayılmaz
+        const isClosed = (e) => {
+            const pi = e >> 2, m = memberOf[pi];
+            const d = ((e & 3) + m.rot) & 3;
+            return clusters[clusterOf[pi]].cells.has(cellKey(m.r + DR[d], m.c + DC[d]));
+        };
+
+        // Aşamalı birleştirme: önce çok belirgin eşleşmeler. Bir kenar kapanınca rakipleri
+        // elenir, kalan belirsizlikler netleşir; sonraki turda eşik gevşer.
+        let merges = 0;
+        const gates = [0.5, 0.65, 0.8, 0.95, 1.15, Infinity];
+        for (let gi = 0; gi < gates.length; gi++) {
+            const gate = gates[gi];
+            let progress = true;
+            while (progress) {
+                progress = false;
+                const list = [];
+                for (let ea = 0; ea < E; ea++) {
+                    if (!cands[ea].length || isClosed(ea)) continue;
+                    for (const x of cands[ea]) {
+                        const eb = x.o;
+                        if (eb < ea || clusterOf[ea >> 2] === clusterOf[eb >> 2] || isClosed(eb)) continue;
+                        let altA = 3, altB = 3;
+                        for (const y of cands[ea]) if (y.o !== eb && !isClosed(y.o) && clusterOf[y.o >> 2] !== clusterOf[ea >> 2]) { altA = y.total; break; }
+                        for (const y of cands[eb]) if (y.o !== ea && !isClosed(y.o) && clusterOf[y.o >> 2] !== clusterOf[eb >> 2]) { altB = y.total; break; }
+                        const key = x.total / (Math.min(altA, altB) + 0.05);
+                        if (key <= gate && x.total <= ACCEPT_TOTAL) list.push({ a: ea, b: eb, total: x.total, key });
+                    }
+                }
+                list.sort((p, q) => p.key - q.key || p.total - q.total);
+                for (let pi = 0; pi < list.length; pi++) {
+                    const pr = list[pi];
+                    if (!edgeOk(pr.a, pr.b)) continue;
+                    if (tryMerge(pr.a, pr.b)) {
+                        merges++; progress = true;
+                    }
+                }
+                // Bu turda hiçbir şey birleşmediyse bir sonraki (daha gevşek) eşiğe geç
+                if (await breathe(`Kör Çözücü: Parçalar birleştiriliyor (${N - merges} küme)`, 63 + (gi / gates.length) * 25, true)) return;
+            }
+        }
+
+        // ---------- 5. Kalan kümeler için daha gevşek, kapsamlı arama ----------
+        for (let round = 0; round < N; round++) {
+            const alive = clusters.filter(c => c.alive);
+            if (alive.length <= 1) break;
+            const open = alive.map(cl => {
+                const list = [];
+                for (const m of cl.members) {
+                    for (let d = 0; d < 4; d++) {
+                        if (cl.cells.has(cellKey(m.r + DR[d], m.c + DC[d]))) continue;
+                        const s = (d - m.rot + 8) & 3;
+                        if (edgeSide[m.pi * 4 + s].type !== 0) list.push(m.pi * 4 + s);
+                    }
+                }
+                return list;
+            });
+            const cand = [];
+            for (let x = 0; x < alive.length; x++) {
+                for (let y = x + 1; y < alive.length; y++) {
+                    for (const ea of open[x]) {
+                        const sa = edgeSide[ea];
+                        for (const eb of open[y]) {
+                            const sb = edgeSide[eb];
+                            if (!sidesCanMeet(sa, sb)) continue;
+                            const c = coarseShapeCost(sa, sb);
+                            if (c < 0.12) cand.push([ea, eb, c]);
                         }
-                        finalGrid[rA][cA] = cellA;
-                        finalGrid[rB][cB] = cellB;
                     }
                 }
-                if (!bestMove) break;
-                finalGrid[bestMove.rA][bestMove.cA] = { featIdx: bestMove.featB, rot: bestMove.rotA };
-                finalGrid[bestMove.rB][bestMove.cB] = { featIdx: bestMove.featA, rot: bestMove.rotB };
-                currentCost = bestCost;
+                if (await breathe('Kör Çözücü: Kalan parçalar aranıyor...', 90)) return;
             }
+            cand.sort((p, q) => p[2] - q[2]);
+            let merged = false;
+            for (let i = 0; i < Math.min(cand.length, 400); i++) {
+                const [ea, eb] = cand[i];
+                const rec = evalPair(ea, eb);
+                if (!isFinite(rec.total) || rec.shape > ACCEPT_SHAPE) continue;
+                if (tryMerge(ea, eb)) { merged = true; merges++; break; }
+            }
+            if (!merged) break;
         }
-        // Kısmi snapshot kaldıysa kalan boş hücreleri en düşük maliyetli uygun adaylarla doldur
-        const placedSet = new Set();
-        for (let r = 0; r < targetR; r++) {
-            for (let c = 0; c < targetC; c++) {
-                if (finalGrid[r][c]) placedSet.add(finalGrid[r][c].featIdx);
-            }
-        }
-        for (let step = 0; step < order.length; step++) {
-            const [r, c] = order[step];
-            if (finalGrid[r][c]) continue;
-            const reqTopFlat = (r === 0);
-            const reqBottomFlat = (r === targetR - 1);
-            const reqLeftFlat = (c === 0);
-            const reqRightFlat = (c === targetC - 1);
-            const nTop = r > 0 ? finalGrid[r - 1][c] : null;
-            const nLeft = c > 0 ? finalGrid[r][c - 1] : null;
+        if (solverAbort) return;
 
-            let bestCand = null;
-            let bestScore = Infinity;
-            for (let candIdx = 0; candIdx < N; candIdx++) {
-                if (placedSet.has(candIdx)) continue;
-                for (let rot = 0; rot < 4; rot++) {
-                    if ((getSideType(candIdx, rot, 0) === 0) !== reqTopFlat) continue;
-                    if ((getSideType(candIdx, rot, 1) === 0) !== reqRightFlat) continue;
-                    if ((getSideType(candIdx, rot, 2) === 0) !== reqBottomFlat) continue;
-                    if ((getSideType(candIdx, rot, 3) === 0) !== reqLeftFlat) continue;
-
-                    let score = 0;
-                    if (nTop) {
-                        const ct = compatMatrix[getEdgeId(nTop.featIdx, nTop.rot, 2) * totalEdges + getEdgeId(candIdx, rot, 0)];
-                        score += isFinite(ct) ? ct : 50;
-                    }
-                    if (nLeft) {
-                        const cl = compatMatrix[getEdgeId(nLeft.featIdx, nLeft.rot, 1) * totalEdges + getEdgeId(candIdx, rot, 3)];
-                        score += isFinite(cl) ? cl : 50;
-                    }
-                    if (score < bestScore) {
-                        bestScore = score;
-                        bestCand = { featIdx: candIdx, rot };
-                    }
-                }
-            }
-            if (!bestCand) {
-                for (let candIdx = 0; candIdx < N; candIdx++) {
-                    if (!placedSet.has(candIdx)) {
-                        bestCand = { featIdx: candIdx, rot: 0 };
-                        break;
-                    }
-                }
-            }
-            if (bestCand) {
-                finalGrid[r][c] = bestCand;
-                placedSet.add(bestCand.featIdx);
-            }
-        }
-
-        // 5. Aşama: Bulunan dizilimi sahneye yerleştir ve birleştir
-        groups = pieces.map((p, idx) => {
-            p.groupId = idx;
-            return { id: idx, members: [p] };
+        // ---------- 6. Sonucu sahneye yerleştir ----------
+        const result = clusters.filter(c => c.alive).sort((a, b) => b.members.length - a.members.length);
+        const evenPitchX = pieceW, evenPitchY = pieceH;
+        const layouts = result.map(cl => {
+            const par = cl.members[0].rot & 1;
+            const pw = par ? evenPitchY : evenPitchX;
+            const ph = par ? evenPitchX : evenPitchY;
+            const st = cl.st;
+            return { cl, pw, ph, w: (st.maxC - st.minC + 1) * pw, h: (st.maxR - st.minR + 1) * ph };
         });
 
-        const stepX = effW;
-        const stepY = effH;
-        const startX = -((targetC - 1) * stepX) * 0.5;
-        const startY = -((targetR - 1) * stepY) * 0.5;
-
-        let placedCount = 0;
-        const mainGroup = groups[seedIdx];
-
-        for (let r = 0; r < targetR; r++) {
-            for (let c = 0; c < targetC; c++) {
-                const cell = finalGrid[r][c];
-                if (!cell) continue;
-                const feat = features[cell.featIdx];
-                const p = feat.piece;
-
-                p.angle = normalizeAngle(cell.rot * (Math.PI * 0.5));
-                p.x = startX + c * stepX;
-                p.y = startY + r * stepY;
-                placedCount++;
-
-                if (cell.featIdx !== seedIdx) {
-                    const oldG = groups.find(g => g.id === p.groupId);
-                    if (oldG && oldG !== mainGroup) {
-                        p.groupId = mainGroup.id;
-                        mainGroup.members.push(p);
-                        groups = groups.filter(g => g.id !== oldG.id);
-                    }
-                }
-
-                if (placedCount % 6 === 0) {
-                    updateStats();
-                    const pct = 70 + Math.round((placedCount / N) * 30);
-                    showToast(`Kör Çözücü: Yerleştiriliyor (${placedCount}/${N})`, true, pct);
-                    await new Promise(r => setTimeout(r, 8));
-                }
-            }
+        // Birden fazla küme kaldıysa (çözülemeyen kısımlar) raflara diz
+        const gap = Math.max(pieceW, pieceH) * 0.6;
+        const totalArea = layouts.reduce((s, l) => s + l.w * l.h, 0);
+        const rowLimit = Math.max(layouts[0].w, Math.sqrt(totalArea) * 1.5);
+        let cx = 0, cy = 0, rowH = 0, maxX = 0;
+        for (const l of layouts) {
+            if (cx > 0 && cx + l.w > rowLimit) { cx = 0; cy += rowH + gap; rowH = 0; }
+            l.x0 = cx; l.y0 = cy;
+            cx += l.w + gap; rowH = Math.max(rowH, l.h);
+            maxX = Math.max(maxX, l.x0 + l.w);
         }
+        const totalH = cy + rowH;
+        const offX = -maxX * 0.5, offY = -totalH * 0.5;
 
+        const targets = [];
+        layouts.forEach((l, gi) => {
+            const st = l.cl.st;
+            for (const m of l.cl.members) {
+                targets.push({
+                    p: P[m.pi],
+                    x: offX + l.x0 + (m.c - st.minC + 0.5) * l.pw,
+                    y: offY + l.y0 + (m.r - st.minR + 0.5) * l.ph,
+                    a: normalizeAngle(m.rot * Math.PI * 0.5),
+                    g: gi
+                });
+            }
+        });
+
+        groups = layouts.map((l, gi) => ({ id: gi, members: l.cl.members.map(m => P[m.pi]) }));
+        for (const t of targets) t.p.groupId = t.g;
         updateStats();
+
+        // Parçaların yerine kayarak oturmasını göster
+        showToast('Kör Çözücü: Parçalar yerine yerleştiriliyor...', true, 95);
+        const starts = targets.map(t => ({ x: t.p.x, y: t.p.y, a: t.p.angle }));
+        const DUR = 900;
+        const t0 = performance.now();
+        for (;;) {
+            const f = Math.min(1, (performance.now() - t0) / DUR);
+            const e = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
+            for (let i = 0; i < targets.length; i++) {
+                const t = targets[i], s = starts[i];
+                t.p.x = s.x + (t.x - s.x) * e;
+                t.p.y = s.y + (t.y - s.y) * e;
+                t.p.angle = normalizeAngle(s.a + angleDiff(t.a, s.a) * e);
+            }
+            if (f >= 1) break;
+            await sleep(16);
+            if (solverAbort) return;
+        }
+        for (const t of targets) { t.p.x = t.x; t.p.y = t.y; t.p.angle = t.a; }
+
         solverRunning = false;
         solveBtnText.textContent = 'Kör Çözücü';
         solveBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
         solveBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-
+        updateStats();
         resetCameraToFit();
-        showToast(`Kör Çözücü tamamlandı! (${placedCount}/${N} parça yerleştirildi)`, false, 100);
-        hideToast(3500);
+        if (groups.length === 1) {
+            showToast(`Kör Çözücü tamamlandı! ${N} parçanın tamamı birleştirildi.`, false, 100);
+        } else {
+            showToast(`Kör Çözücü: ${N} parça ${groups.length} grup halinde birleştirildi (kalanlar emin olunamadı).`, false, 100);
+        }
+        hideToast(4000);
     }
 
     // ---------------------------------------------------------
