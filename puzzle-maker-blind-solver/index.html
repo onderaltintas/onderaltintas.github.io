@@ -1,1905 +1,312 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Puzzle Maker — Gerçekçi Puzzle & Kör Çözücü</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-        body, html {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Inter', sans-serif;
-            background-color: #0f1115;
-            color: #e2e8f0;
-        }
-        #tableCanvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
-            cursor: grab;
-        }
-        #tableCanvas:active {
-            cursor: grabbing;
-        }
-        /* Özel Kaydırma Çubuğu */
-        input[type="range"] {
-            accent-color: #3b82f6;
-        }
-        /* Cam efekti panel */
-        .glass-panel {
-            background: rgba(20, 24, 32, 0.86);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" type="image/png" href="./favicon2.jpg">
+<link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="shortcut icon" href="/favicon.ico" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-title" content="n7k.be" />
+<title>n7k.be – Ne Yedik Be</title>
+
+<meta name="description" content="Ne yedik be? Evde yapılabilen, dengeli ve pratik tarif koleksiyonu.">
+<meta property="og:title" content="n7k.be – Ne Yedik Be">
+<meta property="og:description" content="Tarif koleksiyonu">
+<meta property="og:image" content="https://onderaltintas.github.io/n7k.be/Un-Helvas%C4%B1/gorsel.jpg">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#f6f5f2">
+
+<style>
+:root {
+  --bg: #f6f5f2;
+  --card: #ffffff;
+  --text: #1f1f1f;
+  --muted: #6e6e6e;
+  --accent: #111111;
+  --warm: #b55a2a;
+  --radius: 26px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 80px;
+  background: var(--bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 40px;
+  z-index: 1000;
+}
+
+.brand {
+  font-size: 42px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.brand span {
+  color: var(--warm);
+}
+
+.nav-group {
+  display: flex;
+  gap: 10px;
+}
+
+.nav-btn {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  padding: 12px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.share-btn {
+  background: var(--warm);
+}
+
+.nav-btn.hidden {
+  display: none;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 140px 20px 80px;
+}
+.recipe-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 36px;
+}
+.recipe-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+  cursor: pointer;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.recipe-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 25px 60px rgba(0,0,0,0.15);
+}
+.recipe-image {
+  width: 100%;
+  height: 220px;
+  background-size: cover;
+  background-position: center;
+}
+.recipe-content {
+  padding: 28px;
+}
+.recipe-content h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+.recipe-content p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+.viewer {
+  position: fixed;
+  top: 80px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: none;
+  background: var(--bg);
+  z-index: 900;
+}
+.viewer iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 60px;
+}
+@media (max-width: 768px) {
+  header { padding: 0 20px; }
+  .brand { font-size: 34px; }
+}
+</style>
 </head>
+
 <body>
 
-    <!-- Ana Çalışma Masası Canvas -->
-    <canvas id="tableCanvas"></canvas>
+<header>
+  <div class="brand">n7k<span>.be</span></div>
+  <div class="nav-group">
+    <button id="shareBtn" class="nav-btn share-btn hidden">Paylaş</button>
+    <button id="homeBtn" class="nav-btn hidden">Ana Sayfa</button>
+  </div>
+</header>
 
-    <!-- Üst Kontrol Paneli -->
-    <header class="fixed top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl glass-panel">
-        <!-- Marka / Başlık -->
-        <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-md shadow-blue-600/30">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"/>
-                </svg>
-            </div>
-            <div>
-                <h1 class="text-sm font-bold tracking-wide text-white leading-tight">PUZZLE MAKER</h1>
-                <p id="gridInfoText" class="text-[11px] text-slate-400">24 Parça (6 × 4)</p>
-            </div>
-        </div>
-
-        <!-- Kontroller -->
-        <div class="flex flex-wrap items-center gap-3">
-            <!-- Resim Yükle -->
-            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition flex items-center gap-1.5">
-                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                </svg>
-                <span>Resim Yükle</span>
-                <input type="file" id="imageInput" accept="image/*" class="hidden">
-            </label>
-
-            <!-- Parça Sayısı Slider + Sayı Girişi -->
-            <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800">
-                <span class="text-xs text-slate-400 font-medium">Parça:</span>
-                <input type="range" id="pieceSlider" min="1" max="1000" value="24" class="w-24 sm:w-32 cursor-pointer">
-                <input type="number" id="pieceNumber" min="1" max="1000" value="24" class="w-16 px-1.5 py-0.5 text-xs font-semibold text-center bg-slate-800 border border-slate-700 rounded text-white focus:outline-none focus:border-blue-500">
-                <button id="applyCutBtn" class="px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-500 text-xs font-semibold text-white transition">
-                    Kes
-                </button>
-            </div>
-
-            <!-- Karıştır Butonu -->
-            <button id="scatterBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                </svg>
-                <span>Karıştır</span>
-            </button>
-
-            <!-- Kör Çözücü Butonu -->
-            <button id="solveBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition flex items-center gap-1.5 shadow-sm">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
-                </svg>
-                <span id="solveBtnText">Kör Çözücü</span>
-            </button>
-
-            <!-- Kamerayı Sıfırla -->
-            <button id="resetCamBtn" title="Görünümü Ortala" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
-                </svg>
-            </button>
-        </div>
-    </header>
-
-    <!-- Durum ve İlerleme Bildirimi (Çözücü & Uyarılar için) -->
-    <div id="statusToast" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl glass-panel flex items-center gap-3 text-xs font-medium text-slate-100">
-        <div id="statusSpinner" class="w-4 h-4 border-2 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-        <span id="statusMessage">Hazırlanıyor...</span>
-        <div id="progressBarWrap" class="hidden w-28 h-1.5 bg-slate-700 rounded-full overflow-hidden">
-            <div id="progressBarFill" class="h-full bg-emerald-400 transition-all duration-150" style="width: 0%"></div>
-        </div>
+<div class="container">
+  <div id="listView" class="recipe-list"></div>
+  <div id="viewer" class="viewer">
+    <iframe id="recipeFrame"></iframe>
+  </div>
+  <footer>
+    Ne yedik be • Tarif koleksiyonu
+    <div style="margin-top: 15px; opacity: 0.5; filter: grayscale(100%);">
+      <a href='https://free-hit-counters.net/'>Free-Hit-Counters.net</a> 
+      <script type='text/javascript' src='https://www.freevisitorcounters.com/auth.php?id=5747332b0b9e43c42220ad5b639fae9fd6ea6a41'></script>
+      <script type="text/javascript" src="https://www.freevisitorcounters.com/en/home/counter/1489840/t/3"></script>
     </div>
+  </footer>
+</div>
 
-    <!-- Alt Kısayol / Kontrol İpucu Çubuğu -->
-    <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-xl glass-panel text-[11px] text-slate-400 pointer-events-none">
-        <div class="flex flex-wrap items-center gap-4">
-            <span><strong class="text-slate-200">Sol Tık Sürükle:</strong> Parçayı Taşı / Boşlukta Masayı Kaydır</span>
-            <span><strong class="text-slate-200">Tekerlek:</strong> İmlece Yakınlaş / Uzaklaş</span>
-            <span><strong class="text-slate-200">Sağ Tık Sürükle veya Q / E:</strong> 0°–360° Serbest Döndür</span>
-        </div>
-        <div id="statsText" class="text-slate-300 font-medium">Grup: 1 / 24</div>
-    </footer>
+<script>
+const recipes = [
+  { title: "Avokadolu Scrambled Egg & Havyarlı Ekmek", desc: "Kremamsı yumurta, avokado tabanı ve soğuk havyar.", path: "/Avokadolu-Scrambled-Egg-Havyarlı-Ekmek/", image: "./Avokadolu-Scrambled-Egg-Havyarlı-Ekmek/gorsel.jpg" },
+  { title: "Mango Sticky Rice", desc: "Michelin referanslı Tay tatlısı.", path: "/Mango-Sticky-Rice-Recipe/", image: "./Mango-Sticky-Rice-Recipe/gorsel.jpg" },
+  { title: "Pastırmalı – Tulum Peynirli Fırın Domatesli Sandviç", desc: "Yağ, tuz ve asit dengesi üzerine kurulu net sandviç.", path: "/Pastırmalı-Tulum-Peynirli-Fırın-Domatesli-Sandviç/", image: "./Pastırmalı-Tulum-Peynirli-Fırın-Domatesli-Sandviç/gorsel.jpg" },
+  { title: "Çıtır Halka Kalamar & Tarator Sos", desc: "Kısa kızartılmış kalamar ve klasik tarator.", path: "/Çıtır-Halka-Kalamar-ve-Tarator-Sos/", image: "./Çıtır-Halka-Kalamar-ve-Tarator-Sos/gorsel.jpg" },
+  { title: "Wokta Ananaslı Sweet Chili Tavuk", desc: "Yüksek ısıda mühürlenmiş, tatlı-acı dengeli wok yemeği.", path: "/Wokta-Ananaslı-Sweet-Chili-Tavuk/", image: "./Wokta-Ananaslı-Sweet-Chili-Tavuk/gorsel.jpg" },
+  { title: "Ananaslı ve İzmir Tulumlu Tavuk Dürüm", desc: "Yüksek ateşte mühürlenen tavuk, kontrollü tatlılıkta ananas ve ölçülü İzmir tulumu ile dengeli bir dürüm.", path: "/Ananaslı-İzmir-Tulumlu-Tavuk-Dürüm/", image: "./Ananaslı-İzmir-Tulumlu-Tavuk-Dürüm/gorsel.jpg" },
+  { title: "Dolapta Kalmış Bagetle İzmir Tulumlu Çırpılmış Yumurta ve Dandik Dardanel Siyah Havyar", desc: "Dolapta kalan bagetin üzerine İzmir tulumlu çırpılmış yumurta ve siyah havyar; az malzemeyle büyük keyif.", path: "/Dolapta-Kalmış-Bagetle-İzmir-Tulumlu-Çırpılmış-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/", image: "./Dolapta-Kalmış-Bagetle-İzmir-Tulumlu-Çırpılmış-Yumurta-ve-Dandik-Dardanel-Siyah-Havyar/gorsel.jpg" },
+  { title: "Bağışıklık Destek Salatası", desc: "Grip döneminde vücudu yormadan, ferah ve dengeli beslenmek için asidite ve yağ oranı kontrollü bir salata.", path: "/Bağışıklık-Destek-Salatası/", image: "./Bağışıklık-Destek-Salatası/gorsel.jpg" },
+  { title: "Un Helvası", desc: "Un, su, yağ, şeker başka malzeme istemeyen gariban tatlısı Un helvası, gece canınız tatlı isterse diye", path: "/Un-Helvası/", image: "./Un-Helvası/gorsel.jpg" },
+  { title: "Üç Lezzetli Sushi: Sıfırdan Yüze Detaylı Tarif", desc: "Konserve ton balığı ve surimi kullanarak, ev ortamında gastronomik bir sushi deneyimi oluşturmanın teknik yolu.", path: "/Sushiler/", image: "./Sushiler/genel_sushi.jpg" },
+  { title: "Çok az kalorili, doyurucu, 150tl'den ucuz maliyetli yemek", desc: "24 saatlik açlık sonrası mideyi yormayan, File Market ürünleriyle zenginleştirilmiş, maliyeti düşük ama besin değeri yüksek hibrit bir akşam öğünü.", path: "/Ucuz-Doyurucu-Az-Kalorili-Yemek/", image: "./Ucuz-Doyurucu-Az-Kalorili-Yemek/gorsel.jpg" },
+  { title: "Ton balıklı ve cevizli gökkuşağı salatası", desc: "Omega-3 ve protein bakımından zengin, turşunun acısıyla dengelenmiş, tek öğün beslenmeye uygun doyurucu bir tarif.", path: "/Ton-Balıklı-Cevizli-Gökkuşağı-Salatası/", image: "./Ton-Balıklı-Cevizli-Gökkuşağı-Salatası/gorsel.jpg" },
+  { title: "Ege Esintisi: İzmir Tulumlu Gurme Menü", desc: "Yumurtalı taze makarnanın zengin dokusunun, keskin İzmir tulumu ve ferahlatıcı özel ayranla kusursuz uyumu.", path: "/İzmir-Tulumlu-Gurme-Menü/", image: "./İzmir-Tulumlu-Gurme-Menü/genel_menu.jpg" },
+  { title: "Pastırmalı ve İzmir Tulumlu Rulo", desc: "Pastırmanın yoğun lezzeti, tulum peynirinin tuzlu dokusu ve yeşil elmanın ferahlığı ile buluştuğu yüksek proteinli gurme atıştırmalık.", path: "/Pastırmalı-Tulum-Peynirli-Rulo/", image: "./Pastırmalı-Tulum-Peynirli-Rulo/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı Ilık Salata", desc: "Tereyağında mühürlenmiş ılık kuzu göbeği mantarlarının, bebek roka tazeliği ve Grana Padano peynirinin kristalize dokusuyla eşsiz buluşması.", path: "/Kuzu-Göbeği-Mantarlı-Ilık-Salata/", image: "./Kuzu-Göbeği-Mantarlı-Ilık-Salata/gorsel.jpg" },
+  { title: "İzmir Tulum ve Labne Dolgulu Kuzu Göbeği", desc: "Kuzu göbeği mantarının karakteristik topraksı tadının, İzmir tulumunun keskin aroması ve labnenin yumuşak dokusuyla harmanlandığı rafine bir lezzet.", path: "/İzmir-Tulum-Ve-Labne-Dolgulu-Kuzu-Göbeği/", image: "./İzmir-Tulum-Ve-Labne-Dolgulu-Kuzu-Göbeği/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı Risotto", desc: "Arborio veya Carnaroli pirincinin nişastalı yapısının, kuzu göbeği mantarının derin topraksı kokusunu hapsederek sunduğu aromatik bir başyapıt.", path: "/Kuzu-Göbeği-Mantarlı-Risotto/", image: "./Kuzu-Göbeği-Mantarlı-Risotto/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı Tagliatelle", desc: "Muğla coğrafyasının nadide kuzu göbeği mantarı, krema ve Grana Padano'nun fındıksı aromasıyla buluşan üst segment bir makarna deneyimi.", path: "/Kuzu-Göbeği-Mantarlı-Tagliatelle/", image: "./Kuzu-Göbeği-Mantarlı-Tagliatelle/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı Yumurta", desc: "Ege mutfağının bahar müjdecisi kuzu göbeği mantarının, taze sarımsak ve sızma zeytinyağı ile buluştuğu, lezzet derinliği yüksek bir sabah klasiği.", path: "/Kuzu-Göbeği-Mantarlı-Yumurta/", image: "./Kuzu-Göbeği-Mantarlı-Yumurta/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı ve Üç Peynirli Şarküteri Pizza", desc: "Topraksı kuzu göbeği mantarının, şarküteri ürünleri ve karakteri güçlü üç farklı peynir kombinasyonuyla buluştuğu ev yapımı zengin bir pizza reçetesi.", path: "/Kuzu-Göbeği-Mantarlı-ve-Üç-Peynirli-Şarküteri-Pizza/", image: "./Kuzu-Göbeği-Mantarlı-ve-Üç-Peynirli-Şarküteri-Pizza/gorsel.jpg" },
+  { title: "Şiveydiz - Annem yaptı", desc: "Gaziantep mutfağının en özel şifa kaynaklarından biri; kuzu eti, taze sarımsak ve süzme yoğurdun muazzam birlikteliği.", path: "/Şiveydiz/", image: "./Şiveydiz/gorsel.jpg" },
+  { title: "Gurme Üç Peynirli Sıcak Sandviç", desc: "Rokforun keskinliği, Gouda'nın gövdesi ve eski kaşarın yoğunluğuyla, tavada kapak altında pişen sofistike bir lezzet şöleni..", path: "/Üç-Peynirli-Sıcak-Sandviç/", image: "./Üç-Peynirli-Sıcak-Sandviç/gorsel.jpg" },
+  { title: "Pastırmalı ve Rokforlu Tagliatelle", desc: "Krema kullanılmadan, makarnanın kendi nişastalı suyuyla bağlanan; rokforun keskin karakterinin, pastırmanın isli tuzu ve cevizin çıtırlığı ile dengelendiği sofistike bir tabak.", path: "/Pastırmalı-ve-Rokforlu-Taglietelle/", image: "./Pastırmalı-ve-Rokforlu-Taglietelle/gorsel.jpg" },
+  { title: "Kuzu Kuşbaşılı ve Rokforlu Ekmeküstü.", desc: "Ekşi mayalı çıtır baget üzerinde; mühürlenmiş kuzu kuşbaşı, karamelize soğan, domates ve rokfor peynirinin dengeli buluşması.", path: "/Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/", image: "./Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı ve Mavi Peynirli Çırpılmış Yumurta", desc: "Kıtır ekşi mayalı baget üzerinde; kuzu göbeği mantarının aromatik suyu, ceviz ve mavi peynirle ağır ateşte pişirilmiş çırpılmış yumurta.", path: "/Kuzu-Göbeği-Mantarlı-ve-Mavi-Peynirli-Çırpılmış-Yumurta/", image: "./Kuzu-Göbeği-Mantarlı-ve-Mavi-Peynirli-Çırpılmış-Yumurta/6.jpg" }
+];
 
-    <script>
-    /**
-     * PUZZLE MAKER
-     * - Gerçekçi Bezier girinti-çıkıntılı kesim motoru
-     * - Offscreen Canvas önbellekleme (1000 parçaya kadar yüksek FPS)
-     * - İmleç odaklı Zoom & Pan kamera sistemi
-     * - 0-360° serbest döndürme ve manyetik grup birleştirme
-     * - ID/koordinat bilgisi olmadan sadece piksel ve kontur geometrisi kullanan Kör Çözücü (Blind Solver)
-     */
+const listView = document.getElementById("listView");
+const viewer = document.getElementById("viewer");
+const frame = document.getElementById("recipeFrame");
+const homeBtn = document.getElementById("homeBtn");
+const shareBtn = document.getElementById("shareBtn");
 
-    const canvas = document.getElementById('tableCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false });
+let currentRecipePath = "";
 
-    // UI Elementleri
-    const imageInput = document.getElementById('imageInput');
-    const pieceSlider = document.getElementById('pieceSlider');
-    const pieceNumber = document.getElementById('pieceNumber');
-    const applyCutBtn = document.getElementById('applyCutBtn');
-    const scatterBtn = document.getElementById('scatterBtn');
-    const solveBtn = document.getElementById('solveBtn');
-    const solveBtnText = document.getElementById('solveBtnText');
-    const resetCamBtn = document.getElementById('resetCamBtn');
-    const gridInfoText = document.getElementById('gridInfoText');
-    const statsText = document.getElementById('statsText');
-    const statusToast = document.getElementById('statusToast');
-    const statusSpinner = document.getElementById('statusSpinner');
-    const statusMessage = document.getElementById('statusMessage');
-    const progressBarWrap = document.getElementById('progressBarWrap');
-    const progressBarFill = document.getElementById('progressBarFill');
+function renderList() {
+  listView.innerHTML = "";
+  recipes.forEach(r => {
+    const card = document.createElement("div");
+    card.className = "recipe-card";
+    card.innerHTML = `
+      <div class="recipe-image" style="background-image:url('${r.image}')"></div>
+      <div class="recipe-content">
+        <h2>${r.title}</h2>
+        <p>${r.desc}</p>
+      </div>
+    `;
+    card.onclick = () => openRecipe(r.path, true);
+    listView.appendChild(card);
+  });
+}
 
-    // Uygulama Durumu
-    let sourceImage = null;
-    let pieces = [];          // Sahnedeki bağımsız parça nesneleri
-    let groups = [];          // Birleşmiş parça grupları
-    let cols = 6;
-    let rows = 4;
-    let pieceW = 100;
-    let pieceH = 100;
-    let padSize = 35;         // Kulakçık taşma payı
+function openRecipe(path, pushToHistory = true) {
+  currentRecipePath = path;
+  frame.src = "." + path + "index.html";
+  listView.style.display = "none";
+  viewer.style.display = "block";
+  homeBtn.classList.remove("hidden");
+  shareBtn.classList.remove("hidden");
 
-    // Kamera (World <-> Screen dönüşümü)
-    const camera = {
-        x: 0,
-        y: 0,
-        zoom: 1,
-        minZoom: 0.04,
-        maxZoom: 6
-    };
+  if (pushToHistory) {
+    const slug = path.replace(/\//g, '');
+    const newUrl = `${window.location.origin}${window.location.pathname}?shared=${slug}`;
+    window.history.pushState({ path: path }, '', newUrl);
+  }
+}
 
-    // Etkileşim Durumu
-    const pointer = {
-        screenX: 0,
-        screenY: 0,
-        worldX: 0,
-        worldY: 0,
-        isDown: false,
-        button: -1,
-        mode: 'none', // 'pan', 'dragPiece', 'rotatePiece'
-        dragStartWorldX: 0,
-        dragStartWorldY: 0,
-        dragStartScreenX: 0,
-        dragStartScreenY: 0,
-        camStartX: 0,
-        camStartY: 0,
-        activeGroup: null,
-        activePiece: null,
-        hoveredPiece: null,
-        initialAngle: 0,
-        rotateStartAngle: 0
-    };
+function goHome(pushToHistory = true) {
+  frame.src = "";
+  viewer.style.display = "none";
+  listView.style.display = "grid";
+  homeBtn.classList.add("hidden");
+  shareBtn.classList.add("hidden");
 
-    const keysDown = new Set();
-    let solverRunning = false;
-    let solverAbort = false;
+  if (pushToHistory) {
+    const url = new URL(window.location);
+    url.searchParams.delete('shared');
+    window.history.pushState({}, '', url.pathname);
+  }
+}
 
-    // ---------------------------------------------------------
-    // 1. BAŞLANGIÇ & ÖRNEK GÖRSEL OLUŞTURMA
-    // ---------------------------------------------------------
-    function createDefaultImage() {
-        const off = document.createElement('canvas');
-        off.width = 1200;
-        off.height = 800;
-        const c = off.getContext('2d');
+function copyShareLink() {
+  const slug = currentRecipePath.replace(/\//g, '');
+  const shareUrl = `${window.location.origin}${window.location.pathname}?shared=${slug}`;
+  
+  navigator.clipboard.writeText(shareUrl).then(() => {
+    const originalText = shareBtn.innerText;
+    shareBtn.innerText = "Kopyalandı!";
+    setTimeout(() => {
+      shareBtn.innerText = originalText;
+    }, 2000);
+  });
+}
 
-        // Zengin gradyanlı, yüksek dokulu geometrik + doğal manzara kompozisyonu
-        const skyGrad = c.createLinearGradient(0, 0, 0, 520);
-        skyGrad.addColorStop(0, '#0f172a');
-        skyGrad.addColorStop(0.45, '#1e3a8a');
-        skyGrad.addColorStop(0.78, '#d97706');
-        skyGrad.addColorStop(1, '#fcd34d');
-        c.fillStyle = skyGrad;
-        c.fillRect(0, 0, 1200, 800);
-
-        // Güneş / Ay diski
-        const sunGrad = c.createRadialGradient(860, 310, 10, 860, 310, 160);
-        sunGrad.addColorStop(0, '#fffbeb');
-        sunGrad.addColorStop(0.3, '#fde047');
-        sunGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-        c.fillStyle = sunGrad;
-        c.beginPath();
-        c.arc(860, 310, 160, 0, Math.PI * 2);
-        c.fill();
-
-        // Uzak dağ silüetleri
-        const drawMountain = (points, color) => {
-            c.fillStyle = color;
-            c.beginPath();
-            c.moveTo(0, 800);
-            points.forEach(p => c.lineTo(p[0], p[1]));
-            c.lineTo(1200, 800);
-            c.closePath();
-            c.fill();
-        };
-        drawMountain([[0, 460], [180, 330], [390, 440], [620, 270], [880, 430], [1080, 310], [1200, 410]], '#1e293b');
-        drawMountain([[0, 520], [140, 420], [320, 500], [510, 370], [740, 490], [970, 360], [1200, 480]], '#0f172a');
-
-        // Göl yansıması ve ön plan tepeleri
-        const lakeGrad = c.createLinearGradient(0, 500, 0, 800);
-        lakeGrad.addColorStop(0, '#1d4ed8');
-        lakeGrad.addColorStop(0.5, '#0369a1');
-        lakeGrad.addColorStop(1, '#064e3b');
-        c.fillStyle = lakeGrad;
-        c.fillRect(0, 500, 1200, 300);
-
-        // Renkli sanat dokusu (fırça darbeleri / ışık çizgileri)
-        for (let i = 0; i < 180; i++) {
-            const x = (i * 97) % 1200;
-            const y = 510 + ((i * 53) % 280);
-            const w = 40 + (i % 90);
-            c.fillStyle = i % 3 === 0 ? 'rgba(251, 191, 36, 0.18)' : (i % 2 === 0 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(16, 185, 129, 0.18)');
-            c.fillRect(x, y, w, 4);
-        }
-
-        // Ön plan çerçeve kemeri / mimari detay
-        c.strokeStyle = 'rgba(255,255,255,0.22)';
-        c.lineWidth = 4;
-        c.strokeRect(40, 40, 1120, 720);
-
-        return off;
+window.addEventListener('popstate', (event) => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const sharedRecipe = urlParams.get('shared');
+  
+  if (sharedRecipe) {
+    const recipe = recipes.find(r => r.path.includes(sharedRecipe));
+    if (recipe) {
+      openRecipe(recipe.path, false);
+    } else {
+      goHome(false);
     }
+  } else {
+    goHome(false);
+  }
+});
 
-    function showToast(msg, showSpinner = false, progress = null) {
-        statusToast.classList.remove('hidden');
-        statusMessage.textContent = msg;
-        statusSpinner.style.display = showSpinner ? 'block' : 'none';
-        if (progress !== null) {
-            progressBarWrap.classList.remove('hidden');
-            progressBarFill.style.width = `${Math.max(0, Math.min(100, progress))}%`;
-        } else {
-            progressBarWrap.classList.add('hidden');
-        }
+window.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const sharedRecipe = urlParams.get('shared');
+  
+  if (sharedRecipe) {
+    const recipe = recipes.find(r => r.path.includes(sharedRecipe));
+    if (recipe) {
+      openRecipe(recipe.path, false);
     }
+  }
+});
 
-    function hideToast(delay = 0) {
-        if (delay > 0) {
-            setTimeout(() => statusToast.classList.add('hidden'), delay);
-        } else {
-            statusToast.classList.add('hidden');
-        }
-    }
+homeBtn.addEventListener("click", () => goHome(true));
+shareBtn.addEventListener("click", copyShareLink);
 
-    // ---------------------------------------------------------
-    // 2. GRID HESABI & HER KENARA ÖZGÜ BENZERSİZ BEZIER GEOMETRİSİ
-    // ---------------------------------------------------------
-    function computeBestGrid(imgW, imgH, targetCount) {
-        if (targetCount <= 1) return { cols: 1, rows: 1 };
-        const aspect = imgW / imgH;
-        let bestCols = 1;
-        let bestRows = 1;
-        let bestScore = Infinity;
+renderList();
+</script>
 
-        const maxDim = Math.min(targetCount, 120);
-        for (let c = 1; c <= maxDim; c++) {
-            const r = Math.max(1, Math.round(targetCount / c));
-            const countDiff = Math.abs(c * r - targetCount);
-            const gridAspect = c / r;
-            const aspectDiff = Math.abs(Math.log(gridAspect / aspect));
-            const score = countDiff * 1.5 + aspectDiff * targetCount * 0.45;
-            if (score < bestScore) {
-                bestScore = score;
-                bestCols = c;
-                bestRows = r;
-            }
-        }
-        return { cols: bestCols, rows: bestRows };
-    }
-
-    /**
-     * Her bir iç kenara birbirinden belirgin şekilde farklı Bezier parametreleri üretir.
-     * İki komşu parça aynı kenar nesnesini paylaştığından, birinin çıkıntısı (dir = +1)
-     * diğerinin girintisine (dir = -1) milimetrik olarak tam oturur.
-     */
-    const usedEdgeSignatures = [];
-
-    function resetEdgeSignatures() {
-        usedEdgeSignatures.length = 0;
-    }
-
-    function createEdgeSpec() {
-        const dir = Math.random() < 0.5 ? 1 : -1;
-        let bestCandidate = null;
-        let bestMinDist = -1;
-
-        for (let attempt = 0; attempt < 36; attempt++) {
-            const flip = (Math.random() - 0.5) * 0.24;         // Kulakçık konum kayması
-            const tilt = (Math.random() - 0.5) * 0.16;         // Baş eğikliği
-            const neckWidth = 0.14 + Math.random() * 0.10;     // Boyun kalınlığı (0.14 .. 0.24)
-            const headWidth = 0.26 + Math.random() * 0.12;     // Baş genişliği (0.26 .. 0.38)
-            const tabHeight = 0.17 + Math.random() * 0.08;     // Çıkıntı derinliği (0.17 .. 0.25)
-            const shoulder = 0.32 + Math.random() * 0.28;      // Omuz kıvrımı
-
-            const sig = [
-                flip * 3.5,
-                tilt * 3.5,
-                neckWidth * 4.5,
-                headWidth * 4.0,
-                tabHeight * 4.5,
-                shoulder * 1.8
-            ];
-
-            let minDist = Infinity;
-            for (let i = 0; i < usedEdgeSignatures.length; i++) {
-                const other = usedEdgeSignatures[i];
-                let d2 = 0;
-                for (let k = 0; k < sig.length; k++) {
-                    const diff = sig[k] - other[k];
-                    d2 += diff * diff;
-                }
-                if (d2 < minDist) minDist = d2;
-            }
-
-            if (minDist > bestMinDist) {
-                bestMinDist = minDist;
-                bestCandidate = { dir, flip, tilt, neckWidth, headWidth, tabHeight, shoulder, _sig: sig };
-            }
-            if (minDist > 0.22) break;
-        }
-
-        usedEdgeSignatures.push(bestCandidate._sig);
-        return bestCandidate;
-    }
-
-    /**
-     * (x1, y1) -> (x2, y2) boyunca tek bir kenarın Bezier yolunu çizer.
-     * `invert = true` olduğunda komşu parçanın aynı kenarını tam ters yönde (simetrik/uyumlu) çizer.
-     */
-    function traceJigsawEdge(context, x1, y1, x2, y2, spec, invert = false) {
-        if (!spec || spec.dir === 0) {
-            context.lineTo(x2, y2);
-            return;
-        }
-        const dx = x2 - x1;
-        const dy = y2 - y1;
-        const len = Math.hypot(dx, dy);
-        const ux = dx / len;
-        const uy = dy / len;
-        // Kenarın sağ normali
-        const nx = -uy;
-        const ny = ux;
-
-        // Pozitif sign: dışarı çıkıntı, negatif sign: içeri girinti
-        const sign = spec.dir * (invert ? -1 : 1);
-        const h = len * spec.tabHeight * sign;
-        const mid = 0.5 + (invert ? -spec.flip : spec.flip);
-        const tilt = (spec.tilt || 0) * len * sign * (invert ? -1 : 1);
-        const nw = spec.neckWidth * 0.5;
-        const hw = Math.max(nw * 1.15, spec.headWidth * 0.5);
-        const sh = spec.shoulder || 0.45;
-
-        const pt = (t, nOff) => ({
-            x: x1 + ux * (t * len) + nx * nOff,
-            y: y1 + uy * (t * len) + ny * nOff
-        });
-
-        const p1 = pt(mid - nw * 1.35, 0);
-        const c1 = pt(mid - nw * 0.45, 0);
-        const c2 = pt(mid - hw * 1.12, h * sh);
-        const p2 = pt(mid - hw, h * 0.72 - tilt * 0.35);
-
-        const c3 = pt(mid - hw * 0.82, h * 1.06 - tilt * 0.5);
-        const c4 = pt(mid + hw * 0.82, h * 1.06 + tilt * 0.5);
-        const p3 = pt(mid + hw, h * 0.72 + tilt * 0.35);
-
-        const c5 = pt(mid + hw * 1.12, h * sh);
-        const c6 = pt(mid + nw * 0.45, 0);
-        const p4 = pt(mid + nw * 1.35, 0);
-
-        context.lineTo(p1.x, p1.y);
-        context.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y);
-        context.bezierCurveTo(c3.x, c3.y, c4.x, c4.y, p3.x, p3.y);
-        context.bezierCurveTo(c5.x, c5.y, c6.x, c6.y, p4.x, p4.y);
-        context.lineTo(x2, y2);
-    }
-
-    // ---------------------------------------------------------
-    // 3. PUZZLE PARÇALARINI OLUŞTURMA & OFFSCREEN CACHE
-    // ---------------------------------------------------------
-    async function generatePuzzle(targetCount) {
-        if (!sourceImage) return;
-        stopSolver();
-        resetEdgeSignatures();
-
-        showToast('Parçalar kesiliyor...', true);
-        await new Promise(r => setTimeout(r, 20));
-
-        const grid = computeBestGrid(sourceImage.width, sourceImage.height, targetCount);
-        cols = grid.cols;
-        rows = grid.rows;
-        const actualCount = cols * rows;
-        gridInfoText.textContent = `${actualCount} Parça (${cols} × ${rows})`;
-
-        // Orijinal görsel en-boy oranını (aspect ratio) birebir koru
-        const imgAspect = sourceImage.width / sourceImage.height;
-        const maxWorkSide = 1500;
-        let workW, workH;
-        if (imgAspect >= 1) {
-            workW = Math.min(sourceImage.width, maxWorkSide);
-            workH = Math.round(workW / imgAspect);
-        } else {
-            workH = Math.min(sourceImage.height, maxWorkSide);
-            workW = Math.round(workH * imgAspect);
-        }
-
-        const scaledCanvas = document.createElement('canvas');
-        scaledCanvas.width = workW;
-        scaledCanvas.height = workH;
-        const sCtx = scaledCanvas.getContext('2d');
-        sCtx.imageSmoothingEnabled = true;
-        sCtx.imageSmoothingQuality = 'high';
-        sCtx.drawImage(sourceImage, 0, 0, workW, workH);
-
-        pieceW = workW / cols;
-        pieceH = workH / rows;
-        padSize = Math.ceil(Math.max(pieceW, pieceH) * 0.34);
-
-        // Her iç kenar için ayrı ve benzersiz edgeSpec üret (yatay hEdges ve dikey vEdges)
-        const hEdges = Array.from({ length: rows + 1 }, (_, r) =>
-            Array.from({ length: cols }, () => (r === 0 || r === rows ? null : createEdgeSpec()))
-        );
-        const vEdges = Array.from({ length: rows }, () =>
-            Array.from({ length: cols + 1 }, (_, c) => (c === 0 || c === cols ? null : createEdgeSpec()))
-        );
-
-        pieces = [];
-        groups = [];
-
-        const boxW = Math.ceil(pieceW + padSize * 2);
-        const boxH = Math.ceil(pieceH + padSize * 2);
-
-        let index = 0;
-        for (let r = 0; r < rows; r++) {
-            for (let c = 0; c < cols; c++) {
-                const off = document.createElement('canvas');
-                off.width = boxW;
-                off.height = boxH;
-                const pCtx = off.getContext('2d');
-
-                // Saat yönünde (Üst -> Sağ -> Alt -> Sol) ortak kenarları tam simetrik bağla:
-                // Üst: (x0,y0)->(x1,y0) dış normal yukarı (0,-1) => hEdges[r][c], invert=false
-                // Sağ: (x1,y0)->(x1,y1) dış normal sağ (1,0)   => vEdges[r][c+1], invert=false
-                // Alt: (x1,y1)->(x0,y1) dış normal aşağı (0,1) => hEdges[r+1][c], invert=true (çünkü x1->x0 ters yönde gidiyor)
-                // Sol: (x0,y1)->(x0,y0) dış normal sol (-1,0) => vEdges[r][c], invert=true (çünkü y1->y0 ters yönde gidiyor)
-                const topEdge = hEdges[r][c];
-                const rightEdge = vEdges[r][c + 1];
-                const bottomEdge = hEdges[r + 1][c];
-                const leftEdge = vEdges[r][c];
-
-                const x0 = padSize;
-                const y0 = padSize;
-                const x1 = padSize + pieceW;
-                const y1 = padSize + pieceH;
-
-                const buildPath = (ctxTarget) => {
-                    ctxTarget.beginPath();
-                    ctxTarget.moveTo(x0, y0);
-                    traceJigsawEdge(ctxTarget, x0, y0, x1, y0, topEdge, false);
-                    traceJigsawEdge(ctxTarget, x1, y0, x1, y1, rightEdge, false);
-                    traceJigsawEdge(ctxTarget, x1, y1, x0, y1, bottomEdge, true);
-                    traceJigsawEdge(ctxTarget, x0, y1, x0, y0, leftEdge, true);
-                    ctxTarget.closePath();
-                };
-
-                pCtx.save();
-                buildPath(pCtx);
-                pCtx.clip();
-
-                pCtx.drawImage(
-                    scaledCanvas,
-                    c * pieceW - padSize,
-                    r * pieceH - padSize,
-                    boxW,
-                    boxH,
-                    0,
-                    0,
-                    boxW,
-                    boxH
-                );
-
-                // Kesim çizgisi boyunca ince iç ışık ve gölge (clip içinde kalarak dış taşmayı engeller)
-                const strokeW = Math.max(0.8, Math.min(pieceW, pieceH) * 0.012);
-                pCtx.lineWidth = strokeW * 1.6;
-                pCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-                buildPath(pCtx);
-                pCtx.stroke();
-
-                pCtx.lineWidth = strokeW;
-                pCtx.strokeStyle = 'rgba(10, 14, 22, 0.55)';
-                buildPath(pCtx);
-                pCtx.stroke();
-                pCtx.restore();
-
-                const cx = (c + 0.5) * pieceW - workW * 0.5;
-                const cy = (r + 0.5) * pieceH - workH * 0.5;
-
-                const piece = {
-                    _secretGridR: r,
-                    _secretGridC: c,
-                    canvas: off,
-                    boxW,
-                    boxH,
-                    x: cx,
-                    y: cy,
-                    angle: 0,
-                    groupId: index,
-                    radius: Math.hypot(pieceW, pieceH) * 0.55
-                };
-
-                pieces.push(piece);
-                groups.push({
-                    id: index,
-                    members: [piece]
-                });
-                index++;
-            }
-        }
-
-        updateStats();
-        resetCameraToFit();
-        hideToast();
-    }
-
-    // ---------------------------------------------------------
-    // 4. ÇAKIŞMASIZ DAĞITIM (SCATTER WITHOUT OVERLAP)
-    // ---------------------------------------------------------
-    function scatterPieces() {
-        if (pieces.length === 0) return;
-        stopSolver();
-
-        // Her parçayı tekrar bağımsız tekil gruba ayır
-        groups = [];
-        pieces.forEach((p, idx) => {
-            p.groupId = idx;
-            groups.push({ id: idx, members: [p] });
-        });
-
-        const n = pieces.length;
-        if (n === 1) {
-            pieces[0].x = 0;
-            pieces[0].y = 0;
-            pieces[0].angle = Math.random() * Math.PI * 2;
-            updateStats();
-            resetCameraToFit();
-            return;
-        }
-
-        // Parçaların birbirine kesinlikle değmeyeceği minimum merkezler arası mesafe
-        const safeRadius = Math.hypot(pieceW, pieceH) * 0.68;
-        const cellSpacing = safeRadius * 2.15;
-
-        // En-boy oranına uygun dağıtım ızgarası oluştur
-        const aspect = canvas.width / Math.max(1, canvas.height);
-        const scatterCols = Math.max(1, Math.ceil(Math.sqrt(n * aspect)));
-        const scatterRows = Math.max(1, Math.ceil(n / scatterCols));
-
-        // Hücre listesi oluştur ve Fisher-Yates ile karıştır
-        const slots = [];
-        for (let r = 0; r < scatterRows; r++) {
-            for (let c = 0; c < scatterCols; c++) {
-                slots.push({
-                    x: (c - (scatterCols - 1) * 0.5) * cellSpacing,
-                    y: (r - (scatterRows - 1) * 0.5) * cellSpacing
-                });
-            }
-        }
-        for (let i = slots.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [slots[i], slots[j]] = [slots[j], slots[i]];
-        }
-
-        // Güvenli jitter (hücre içi organik kayma ama asla çakışma yok)
-        const maxJitter = (cellSpacing - safeRadius * 2) * 0.42;
-
-        pieces.forEach((p, i) => {
-            const slot = slots[i];
-            p.x = slot.x + (Math.random() * 2 - 1) * maxJitter;
-            p.y = slot.y + (Math.random() * 2 - 1) * maxJitter;
-            p.angle = Math.random() * Math.PI * 2; // 0° - 360° tam serbest rastgele açı
-        });
-
-        updateStats();
-        resetCameraToFit();
-    }
-
-    // ---------------------------------------------------------
-    // 5. KAMERA (CURSOR ODAKLI ZOOM & PAN)
-    // ---------------------------------------------------------
-    function screenToWorld(sx, sy) {
-        return {
-            x: (sx - canvas.width * 0.5) / camera.zoom + camera.x,
-            y: (sy - canvas.height * 0.5) / camera.zoom + camera.y
-        };
-    }
-
-    function worldToScreen(wx, wy) {
-        return {
-            x: (wx - camera.x) * camera.zoom + canvas.width * 0.5,
-            y: (wy - camera.y) * camera.zoom + canvas.height * 0.5
-        };
-    }
-
-    function resetCameraToFit() {
-        if (pieces.length === 0) return;
-        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-        for (const p of pieces) {
-            const r = p.radius * 1.1;
-            if (p.x - r < minX) minX = p.x - r;
-            if (p.y - r < minY) minY = p.y - r;
-            if (p.x + r > maxX) maxX = p.x + r;
-            if (p.y + r > maxY) maxY = p.y + r;
-        }
-        const spanW = Math.max(100, maxX - minX);
-        const spanH = Math.max(100, maxY - minY);
-        camera.x = (minX + maxX) * 0.5;
-        camera.y = (minY + maxY) * 0.5;
-
-        const availW = canvas.width * 0.88;
-        const availH = canvas.height * 0.80;
-        camera.zoom = Math.max(camera.minZoom, Math.min(camera.maxZoom, Math.min(availW / spanW, availH / spanH)));
-    }
-
-    // ---------------------------------------------------------
-    // 6. PARÇA SEÇİMİ (HIT-TEST), DÖNDÜRME VE MIKNATISLI BİRLEŞME
-    // ---------------------------------------------------------
-    function normalizeAngle(rad) {
-        let a = rad % (Math.PI * 2);
-        if (a < 0) a += Math.PI * 2;
-        return a;
-    }
-
-    function angleDiff(a, b) {
-        let d = normalizeAngle(a - b);
-        if (d > Math.PI) d -= Math.PI * 2;
-        return d;
-    }
-
-    function findPieceAtWorld(wx, wy) {
-        // Üstteki parçalardan geriye doğru tara
-        for (let i = pieces.length - 1; i >= 0; i--) {
-            const p = pieces[i];
-            const dx = wx - p.x;
-            const dy = wy - p.y;
-            if (dx * dx + dy * dy > p.radius * p.radius) continue;
-
-            // Dünya noktasını parçanın yerel koordinatına çevir
-            const cos = Math.cos(-p.angle);
-            const sin = Math.sin(-p.angle);
-            const lx = dx * cos - dy * sin + p.boxW * 0.5;
-            const ly = dx * sin + dy * cos + p.boxH * 0.5;
-
-            if (lx >= 0 && lx < p.boxW && ly >= 0 && ly < p.boxH) {
-                // Piksel alfa kontrolü (şeffaf yerden tutmayı önle)
-                const pCtx = p.canvas.getContext('2d');
-                const alpha = pCtx.getImageData(Math.floor(lx), Math.floor(ly), 1, 1).data[3];
-                if (alpha > 30) {
-                    return p;
-                }
-            }
-        }
-        return null;
-    }
-
-    function bringGroupToFront(group) {
-        const memberSet = new Set(group.members);
-        const others = pieces.filter(p => !memberSet.has(p));
-        pieces = [...others, ...group.members];
-    }
-
-    function rotateGroupAround(group, pivotX, pivotY, deltaAngle) {
-        const cos = Math.cos(deltaAngle);
-        const sin = Math.sin(deltaAngle);
-        for (const m of group.members) {
-            const dx = m.x - pivotX;
-            const dy = m.y - pivotY;
-            m.x = pivotX + dx * cos - dy * sin;
-            m.y = pivotY + dx * sin + dy * cos;
-            m.angle = normalizeAngle(m.angle + deltaAngle);
-        }
-    }
-
-    function translateGroup(group, dx, dy) {
-        for (const m of group.members) {
-            m.x += dx;
-            m.y += dy;
-        }
-    }
-
-    /**
-     * Kullanıcı bir grubu bıraktığında komşu parçalarla açı ve konum uyumu varsa mıknatıs gibi birleştirir.
-     */
-    function tryMagneticSnap(activeGroup) {
-        const angleTol = (14 * Math.PI) / 180; // ±14° açı toleransı
-        const distTol = Math.min(pieceW, pieceH) * 0.28;
-
-        const activeSet = new Set(activeGroup.members);
-        let merged = false;
-
-        // Tüm aktif grup üyeleri için komşu ara
-        for (const p of activeGroup.members) {
-            for (const other of pieces) {
-                if (activeSet.has(other)) continue;
-
-                // Grid komşuluğu kontrolü
-                const dr = other._secretGridR - p._secretGridR;
-                const dc = other._secretGridC - p._secretGridC;
-                if (Math.abs(dr) + Math.abs(dc) !== 1) continue;
-
-                // İki parçanın açıları uyumlu mu?
-                const dAng = angleDiff(p.angle, other.angle);
-                if (Math.abs(dAng) > angleTol) continue;
-
-                // Hedef konum hesabı (other'ın açısına göre p nerede olmalı?)
-                const cos = Math.cos(other.angle);
-                const sin = Math.sin(other.angle);
-                const localOffsetX = -dc * pieceW;
-                const localOffsetY = -dr * pieceH;
-                const expectedX = other.x + (localOffsetX * cos - localOffsetY * sin);
-                const expectedY = other.y + (localOffsetX * sin + localOffsetY * cos);
-
-                const dist = Math.hypot(p.x - expectedX, p.y - expectedY);
-                if (dist <= distTol) {
-                    // Önce açıyı tam eşitle
-                    rotateGroupAround(activeGroup, p.x, p.y, -dAng);
-                    // Konumu tam oturt
-                    const snapDx = expectedX - p.x;
-                    const snapDy = expectedY - p.y;
-                    translateGroup(activeGroup, snapDx, snapDy);
-
-                    // Grupları birleştir
-                    const targetGroup = groups.find(g => g.id === other.groupId);
-                    if (targetGroup && targetGroup !== activeGroup) {
-                        for (const m of activeGroup.members) {
-                            m.groupId = targetGroup.id;
-                            targetGroup.members.push(m);
-                        }
-                        groups = groups.filter(g => g.id !== activeGroup.id);
-                        activeGroup = targetGroup;
-                        activeSet.clear();
-                        activeGroup.members.forEach(m => activeSet.add(m));
-                        merged = true;
-                    }
-                }
-            }
-        }
-
-        if (merged) {
-            updateStats();
-            if (groups.length === 1 && pieces.length > 1) {
-                showToast('Tebrikler! Puzzle tamamen birleştirildi.', false);
-                hideToast(3500);
-            }
-        }
-    }
-
-    function updateStats() {
-        statsText.textContent = `Grup: ${groups.length} / ${pieces.length}`;
-    }
-
-    // ---------------------------------------------------------
-    // 7. KÖR ÇÖZÜCÜ — İNSAN GİBİ ÇÖZEN ÇÖZÜCÜ
-    //    Parça ID'si, satır/sütun indeksi veya hedef koordinat KULLANMAZ.
-    //    Yalnızca her parçanın kendi piksellerini (RGBA) okur ve bir insanın
-    //    yaptığı gibi çalışır:
-    //      1) Her kenarı "inceler": düz mü, çıkıntı mı, girinti mi? Şekli nasıl?
-    //      2) Kenar boyunca resmin rengi/dokusu nasıl akıyor?
-    //      3) Birbirine en çok uyan iki kenarı bulup birleştirir; böylece küçük
-    //         kümeler oluşur, sonra kümeler birbirine eklenir (en emin olduğu önce).
-    //      4) Çelişen bir birleşimi (üst üste binme, düz kenarın ortada kalması,
-    //         uymayan komşu kenar...) reddeder.
-    //    Kesim ölçüleri (pieceW/pieceH/padSize) bir cetvel gibi kullanılır.
-    // ---------------------------------------------------------
-    const BS = {
-        GU: 48, GV: 36,        // kenar şeridi ızgarası (u: kenar boyunca, v: kenara dik)
-        V: 0.30,               // şeridin kenarın iki yanındaki yarı genişliği (kenar uzunluğuna oranla)
-        I0: 8, I1: 39,         // karşılaştırılan u penceresi (köşelere komşu parçaların karışmasını önler)
-        PU: 12, PV: 9,         // kaba ızgara (4x4 blok ortalaması)
-        PI0: 2, PI1: 9,
-        CU: 24, CV: 16,        // sınır rengi hücreleri
-        TOPK: 10               // her kenar için ince analize girecek aday sayısı
-    };
-    // Parça tuvalleri resmin "yukarı"sına göre hizalıdır (sahnedeki rastgele açı yalnızca çizim açısıdır).
-    // Bu yüzden gerçek komşular her zaman karşılıklı kenarlarla buluşur: alt↔üst, sağ↔sol.
-    // Parçaların kendi pikselleri rastgele döndürülmüş olsaydı bunu false yapmak yeterli (16 kombinasyon denenir).
-    const UPRIGHT_PIECES = true;
-    const DR = [-1, 0, 1, 0];  // yön: 0 yukarı, 1 sağ, 2 aşağı, 3 sol
-    const DC = [0, 1, 0, -1];
-
-    function stopSolver() {
-        if (solverRunning) {
-            solverAbort = true;
-            solverRunning = false;
-            solveBtnText.textContent = 'Kör Çözücü';
-            solveBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
-            solveBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-            hideToast();
-        }
-    }
-
-    /**
-     * Bir parçanın dört kenarını (saat yönünde: üst, sağ, alt, sol) inceler.
-     * Her kenar için:
-     *  - type: 0 düz, +1 çıkıntı (tab), -1 girinti (blank)
-     *  - cov : kenar şeridinin doluluk (alfa) ızgarası  -> şekil karşılaştırması
-     *  - col : sınır boyunca iç renk ortalamaları       -> renk sürekliliği
-     */
-    function extractBlindFeatures(piece) {
-        const W = piece.boxW, H = piece.boxH;
-        const px = piece.canvas.getContext('2d').getImageData(0, 0, W, H).data;
-        const alpha = new Uint8Array(W * H);
-        for (let i = 0; i < W * H; i++) alpha[i] = px[i * 4 + 3];
-        const A = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : alpha[y * W + x];
-
-        // Alt-piksel doğrulukta doluluk (0..1); piksel merkezleri +0.5'tedir
-        const cov = (x, y) => {
-            const fx = x - 0.5, fy = y - 0.5;
-            const x0 = Math.floor(fx), y0 = Math.floor(fy);
-            const tx = fx - x0, ty = fy - y0;
-            return ((A(x0, y0) * (1 - tx) + A(x0 + 1, y0) * tx) * (1 - ty) +
-                    (A(x0, y0 + 1) * (1 - tx) + A(x0 + 1, y0 + 1) * tx) * ty) / 255;
-        };
-
-        const L = padSize, T = padSize, R = padSize + pieceW, B = padSize + pieceH;
-        const defs = [
-            { ox: L, oy: T, ux: 1, uy: 0, len: pieceW },
-            { ox: R, oy: T, ux: 0, uy: 1, len: pieceH },
-            { ox: R, oy: B, ux: -1, uy: 0, len: pieceW },
-            { ox: L, oy: B, ux: 0, uy: -1, len: pieceH }
-        ];
-        const { GU, GV, V, PU, PV } = BS;
-        // Renk hücreleri parça boyutuna uyar: hücre ~3.5 px olsun (küçük parçada ızgara gürültüye boğulmasın)
-        const CU = Math.max(6, Math.min(BS.CU, 2 * Math.round(Math.min(pieceW, pieceH) / 7)));
-        const CV = Math.max(4, Math.round(CU * 2 / 3 / 2) * 2);
-
-        const sides = defs.map(d => {
-            d.nx = d.uy;      // dışa bakan normal
-            d.ny = -d.ux;
-
-            // --- Şekil ızgarası ---
-            const grid = new Float32Array(GU * GV);
-            const SS = 3;   // hücre başına SS×SS alt örnek -> hücre alanının ortalaması
-            for (let i = 0; i < GU; i++) {
-                for (let j = 0; j < GV; j++) {
-                    let acc = 0;
-                    for (let a = 0; a < SS; a++) {
-                        const u = (i + (a + 0.5) / SS) / GU * d.len;
-                        for (let b = 0; b < SS; b++) {
-                            const v = (-V + (j + (b + 0.5) / SS) / GV * 2 * V) * d.len;
-                            acc += cov(d.ox + d.ux * u + d.nx * v, d.oy + d.uy * u + d.ny * v);
-                        }
-                    }
-                    grid[i * GV + j] = acc / (SS * SS);
-                }
-            }
-
-            // --- Tür: boyun hizasında dışarıda/içeride doluluk var mı? ---
-            const delta = Math.max(2, d.len * 0.03);
-            let outCnt = 0, inCnt = 0;
-            const TS = 96;
-            for (let k = 0; k < TS; k++) {
-                const u = (0.15 + 0.7 * (k + 0.5) / TS) * d.len;
-                const bx = d.ox + d.ux * u, by = d.oy + d.uy * u;
-                if (cov(bx + d.nx * delta, by + d.ny * delta) > 0.5) outCnt++;
-                if (cov(bx - d.nx * delta, by - d.ny * delta) < 0.5) inCnt++;
-            }
-            const fo = outCnt / TS, fi = inCnt / TS;
-            let type = 0;
-            if (fo >= 0.05 && fo > fi) type = 1;
-            else if (fi >= 0.05 && fi > fo) type = -1;
-
-            // --- Kaba ızgara (hızlı ön eleme) ---
-            const pooled = new Float32Array(PU * PV);
-            const bu = GU / PU, bv = GV / PV;
-            for (let pi = 0; pi < PU; pi++) {
-                for (let pj = 0; pj < PV; pj++) {
-                    let s = 0;
-                    for (let a = 0; a < bu; a++) for (let b = 0; b < bv; b++) s += grid[(pi * bu + a) * GV + pj * bv + b];
-                    pooled[pi * PV + pj] = s / (bu * bv);
-                }
-            }
-
-            return {
-                type, len: d.len, grid, pooled,
-                cu: CU, cv: CV,
-                colSum: new Float32Array(CU * CV * 3),
-                colCnt: new Uint16Array(CU * CV),
-                d
-            };
-        });
-
-        // --- Sınır rengi: sınır pikselinin biraz içindeki renk (kesim çizgisinin gölgesinden kaçınarak) ---
-        const inset = Math.max(2.5, Math.min(pieceW, pieceH) * 0.025);
-        const colorAt = (x, y) => {
-            const xi = Math.floor(x), yi = Math.floor(y);
-            if (xi < 0 || yi < 0 || xi >= W || yi >= H) return null;
-            const p = (yi * W + xi) * 4;
-            if (px[p + 3] < 200) return null;
-            return [px[p], px[p + 1], px[p + 2]];
-        };
-        for (let y = 0; y < H; y++) {
-            for (let x = 0; x < W; x++) {
-                if (alpha[y * W + x] < 128) continue;
-                if (A(x - 1, y) >= 128 && A(x + 1, y) >= 128 && A(x, y - 1) >= 128 && A(x, y + 1) >= 128) continue;
-
-                // Bu sınır pikseli hangi kenar şeritlerinde?
-                let inside = null;
-                for (let s = 0; s < 4; s++) {
-                    const sd = sides[s], d = sd.d;
-                    const rx = x + 0.5 - d.ox, ry = y + 0.5 - d.oy;
-                    const u = (rx * d.ux + ry * d.uy) / d.len;
-                    const v = (rx * d.nx + ry * d.ny) / d.len;
-                    if (u < 0.08 || u >= 0.92 || v < -V || v >= V) continue;
-                    const iu = Math.floor(u * CU);
-                    const jv = Math.floor((v + V) / (2 * V) * CV);
-                    (inside || (inside = [])).push([s, jv * CU + iu]);
-                }
-                if (!inside) continue;
-
-                // İçeri yön: çevredeki doluluğun ağırlık merkezi
-                let gx = 0, gy = 0;
-                for (let dy = -3; dy <= 3; dy++) {
-                    for (let dx = -3; dx <= 3; dx++) {
-                        const a = A(x + dx, y + dy) / 255;
-                        gx += a * dx; gy += a * dy;
-                    }
-                }
-                const gl = Math.hypot(gx, gy);
-                if (gl < 0.5) continue;
-                gx /= gl; gy /= gl;
-                let c = colorAt(x + 0.5 + gx * inset, y + 0.5 + gy * inset)
-                     || colorAt(x + 0.5 + gx * inset * 0.5, y + 0.5 + gy * inset * 0.5);
-                if (!c) continue;
-                for (const [s, cell] of inside) {
-                    const sd = sides[s];
-                    sd.colSum[cell * 3] += c[0];
-                    sd.colSum[cell * 3 + 1] += c[1];
-                    sd.colSum[cell * 3 + 2] += c[2];
-                    sd.colCnt[cell]++;
-                }
-            }
-        }
-        sides.forEach(s => delete s.d);
-        return { piece, sides };
-    }
-
-    /** İki kenarın şekil tamamlayıcılığı: A'nın dolu yeri B'nin boş yeri olmalı (0 = mükemmel). */
-    function shapeCost(sa, sb) {
-        const { GU, GV, I0, I1 } = BS;
-        const a = sa.grid, b = sb.grid;
-        const half = GV / 2;
-        let sum = 0, cnt = 0;
-        for (let i = I0; i <= I1; i++) {
-            const ia = i * GV;
-            const ib = (GU - 1 - i) * GV + (GV - 1);
-            const corner = i < GU * 0.29 || i >= GU * 0.71;   // köşe bölgesi: komşu kenarın çıkıntı/girintisi şeride girebilir
-            for (let j = 0; j < GV; j++) {
-                if (j === half - 1 || j === half) continue;   // kesim çizgisinin kendisi: alt-piksel gürültüsü, şekil bilgisi yok
-                if (corner && (j < GV * 0.25 || j >= GV * 0.75)) continue;   // köşede kenardan uzak bölge: komşu kenarın etkisi
-                sum += Math.abs(a[ia + j] + b[ib - j] - 1);
-                cnt++;
-            }
-        }
-        return sum / cnt;
-    }
-
-    function coarseShapeCost(sa, sb) {
-        const { PU, PV, PI0, PI1 } = BS;
-        const a = sa.pooled, b = sb.pooled;
-        let sum = 0, cnt = 0;
-        for (let i = PI0; i <= PI1; i++) {
-            const ia = i * PV;
-            const ib = (PU - 1 - i) * PV + (PV - 1);
-            const corner = i <= 3 || i >= 8;
-            for (let j = 0; j < PV; j++) {
-                if (corner && (j < 2 || j >= 7)) continue;
-                sum += Math.abs(a[ia + j] + b[ib - j] - 1);
-                cnt++;
-            }
-        }
-        return sum / cnt;
-    }
-
-    /** Sınır boyunca renk sürekliliği (0..1, küçük = uyumlu). */
-    function colorCost(sa, sb) {
-        const CU = sa.cu, CV = sa.cv;
-        let sum = 0, n = 0, miss = 0;
-        for (let j = 0; j < CV; j++) {
-            for (let i = 0; i < CU; i++) {
-                const ca = j * CU + i;
-                const na = sa.colCnt[ca];
-                if (!na) continue;
-                const ar = sa.colSum[ca * 3] / na, ag = sa.colSum[ca * 3 + 1] / na, ab = sa.colSum[ca * 3 + 2] / na;
-                // Karşı kenardaki aynalanmış hücre ve 8 komşusu (kesim eğrisi hücre sınırına denk gelirse piksel komşu hücreye düşebilir)
-                const mj = CV - 1 - j, mi = CU - 1 - i;
-                let best = Infinity;
-                for (let dj = -1; dj <= 1; dj++) {
-                    const jj = mj + dj;
-                    if (jj < 0 || jj >= CV) continue;
-                    for (let di = -1; di <= 1; di++) {
-                        const ii = mi + di;
-                        if (ii < 0 || ii >= CU) continue;
-                        const cb = jj * CU + ii, nb = sb.colCnt[cb];
-                        if (!nb) continue;
-                        const dr = ar - sb.colSum[cb * 3] / nb;
-                        const dg = ag - sb.colSum[cb * 3 + 1] / nb;
-                        const db = ab - sb.colSum[cb * 3 + 2] / nb;
-                        const d = Math.sqrt(dr * dr + dg * dg + db * db) / 441.67;
-                        // Tam karşılık yerine komşu hücre biraz daha pahalı sayılır
-                        const dd = (di || dj) ? d + 0.01 : d;
-                        if (dd < best) best = dd;
-                    }
-                }
-                if (best === Infinity) miss++;
-                else { sum += best; n++; }
-            }
-        }
-        if (n < 3) return 0.2;
-        return (sum + miss * 0.1) / (n + miss);
-    }
-
-    function sidesCanMeet(sa, sb) {
-        return sa.type !== 0 && sa.type + sb.type === 0 && Math.abs(sa.len - sb.len) < 1.5;
-    }
-
-    function clusterStats(members, flatMask) {
-        const st = { minR: Infinity, maxR: -Infinity, minC: Infinity, maxC: -Infinity, fl: [null, null, null, null], ok: true };
-        for (const m of members) {
-            if (m.r < st.minR) st.minR = m.r;
-            if (m.r > st.maxR) st.maxR = m.r;
-            if (m.c < st.minC) st.minC = m.c;
-            if (m.c > st.maxC) st.maxC = m.c;
-            const mask = flatMask[m.pi];
-            if (!mask) continue;
-            for (let d = 0; d < 4; d++) {
-                if (!(mask & (1 << ((d - m.rot + 8) & 3)))) continue;
-                const coord = (d & 1) ? m.c : m.r;
-                if (st.fl[d] === null) st.fl[d] = coord;
-                else if (st.fl[d] !== coord) st.ok = false;
-            }
-        }
-        return st;
-    }
-
-    async function runBlindSolver() {
-        if (pieces.length <= 1) {
-            showToast('Çözülecek birden fazla parça yok.', false);
-            hideToast(2000);
-            return;
-        }
-        if (solverRunning) {
-            stopSolver();
-            return;
-        }
-
-        solverRunning = true;
-        solverAbort = false;
-        solveBtnText.textContent = 'Durdur';
-        solveBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
-        solveBtn.classList.add('bg-rose-600', 'hover:bg-rose-500');
-
-        const P = pieces.slice();
-        const N = P.length;
-        const sleep = ms => new Promise(r => setTimeout(r, ms));
-        let lastYield = performance.now();
-        // Tarayıcı donmasın diye düzenli aralıklarla nefes al; durdurulduysa true döner
-        const breathe = async (msg, pct, force = false) => {
-            const now = performance.now();
-            if (!force && now - lastYield < 40) return solverAbort;
-            showToast(msg, true, pct);
-            await sleep(0);
-            lastYield = performance.now();
-            return solverAbort;
-        };
-
-        showToast('Kör Çözücü: Parçalar tek tek inceleniyor...', true, 3);
-        await sleep(25);
-
-        // ---------- 1. Her parçanın kenarlarını incele ----------
-        const feats = [];
-        for (let i = 0; i < N; i++) {
-            feats.push(extractBlindFeatures(P[i]));
-            if (await breathe(`Kör Çözücü: Kenarlar inceleniyor (${i + 1}/${N})`, 3 + (i / N) * 32)) return;
-        }
-        const E = N * 4;
-        const edgeSide = new Array(E);
-        const flatMask = new Uint8Array(N);
-        let flatTotal = 0;
-        for (let i = 0; i < N; i++) {
-            for (let s = 0; s < 4; s++) {
-                const sd = feats[i].sides[s];
-                edgeSide[i * 4 + s] = sd;
-                if (sd.type === 0) { flatMask[i] |= (1 << s); flatTotal++; }
-            }
-        }
-
-        // ---------- 2. Düz kenar sayısından bulmaca boyutunu çıkar (varsa) ----------
-        let dimR = 0, dimC = 0;
-        {
-            const found = [];
-            for (let r = 2; r * r <= N; r++) {
-                if (N % r === 0) {
-                    const c = N / r;
-                    if (2 * (r + c) === flatTotal) found.push([r, c]);
-                }
-            }
-            if (found.length === 1) { dimR = found[0][0]; dimC = found[0][1]; }
-            else if (flatTotal === 2 * N + 2) { dimR = 1; dimC = N; }
-        }
-
-        // ---------- 3. Aday eşleşmeler: kaba eleme -> ince şekil + renk ----------
-        const tabs = [], blanks = [];
-        for (let e = 0; e < E; e++) {
-            const t = edgeSide[e].type;
-            if (t === 1) tabs.push(e); else if (t === -1) blanks.push(e);
-        }
-        const nT = tabs.length, nB = blanks.length;
-        const K = BS.TOPK;
-
-        const rowTop = Array.from({ length: nT }, () => []);
-        const colTop = Array.from({ length: nB }, () => []);
-        const pushTop = (arr, b, c) => {
-            if (arr.length === K && c >= arr[K - 1][1]) return;
-            let p = arr.length < K ? arr.length : K - 1;
-            if (arr.length < K) arr.push([b, c]);
-            else arr[K - 1] = [b, c];
-            while (p > 0 && arr[p - 1][1] > arr[p][1]) { const t = arr[p]; arr[p] = arr[p - 1]; arr[p - 1] = t; p--; }
-        };
-        for (let ti = 0; ti < nT; ti++) {
-            const ea = tabs[ti], sa = edgeSide[ea], pa = ea >> 2;
-            for (let bi = 0; bi < nB; bi++) {
-                const eb = blanks[bi];
-                if ((eb >> 2) === pa) continue;
-                const sb = edgeSide[eb];
-                if (Math.abs(sa.len - sb.len) >= 1.5) continue;
-                if (UPRIGHT_PIECES && (((ea & 3) - (eb & 3) + 4) & 3) !== 2) continue;
-                const c = coarseShapeCost(sa, sb);
-                pushTop(rowTop[ti], bi, c);
-                pushTop(colTop[bi], ti, c);
-            }
-            if (await breathe(`Kör Çözücü: Kenarlar eşleştiriliyor (${ti + 1}/${nT})`, 35 + (ti / Math.max(1, nT)) * 25)) return;
-        }
-
-        // Aday çiftlerin ince maliyetini hesapla
-        const SHAPE_W = 50, COLOR_W = 4;
-        const pairMap = new Map();           // anahtar -> {a, b, shape, color, total}
-        const keyOf = (a, b) => a < b ? a * E + b : b * E + a;
-        const evalPair = (ea, eb) => {
-            const key = keyOf(ea, eb);
-            let rec = pairMap.get(key);
-            if (rec) return rec;
-            const sa = edgeSide[ea], sb = edgeSide[eb];
-            if (!sidesCanMeet(sa, sb) || (UPRIGHT_PIECES && (((ea & 3) - (eb & 3) + 4) & 3) !== 2)) { rec = { shape: Infinity, color: 1, total: Infinity }; pairMap.set(key, rec); return rec; }
-            const shape = shapeCost(sa, sb);
-            const color = colorCost(sa, sb);
-            rec = { shape, color, total: shape * SHAPE_W + color * COLOR_W };
-            pairMap.set(key, rec);
-            return rec;
-        };
-        const cands = Array.from({ length: E }, () => []);   // kenar -> [{o, total}]
-        const addCand = (ea, eb) => {
-            const rec = evalPair(ea, eb);
-            if (!isFinite(rec.total)) return;
-            const la = cands[ea];
-            for (const x of la) if (x.o === eb) return;
-            la.push({ o: eb, total: rec.total });
-            cands[eb].push({ o: ea, total: rec.total });
-        };
-        for (let ti = 0; ti < nT; ti++) for (const [bi] of rowTop[ti]) addCand(tabs[ti], blanks[bi]);
-        for (let bi = 0; bi < nB; bi++) for (const [ti] of colTop[bi]) addCand(tabs[ti], blanks[bi]);
-        for (const l of cands) l.sort((x, y) => x.total - y.total);
-        if (await breathe('Kör Çözücü: Aday eşleşmeler hazır...', 62, true)) return;
-
-        // ---------- 4. Kümeleri birleştir ----------
-        const clusters = [];
-        const clusterOf = new Int32Array(N);
-        const memberOf = new Array(N);
-        const cellKey = (r, c) => (r + 4096) * 8192 + (c + 4096);
-        for (let i = 0; i < N; i++) {
-            const m = { pi: i, r: 0, c: 0, rot: 0 };
-            memberOf[i] = m;
-            const cl = { id: i, members: [m], cells: new Map([[cellKey(0, 0), m]]), alive: true, st: null };
-            cl.st = clusterStats(cl.members, flatMask);
-            clusters.push(cl);
-            clusterOf[i] = i;
-        }
-
-        const ACCEPT_TOTAL = 3.0;     // bir kenar çiftini "uyuyor" saymak için en yüksek maliyet
-        const ACCEPT_SHAPE = 0.07;
-        const edgeOk = (ea, eb) => {
-            const rec = evalPair(ea, eb);
-            return isFinite(rec.total) && rec.total <= ACCEPT_TOTAL && rec.shape <= ACCEPT_SHAPE;
-        };
-
-        // Bir birleşimi "denemeden" planlar: geçerliyse yeni komşu olan TÜM kenarların toplam uyumunu hesaplar
-        const planMerge = (ea, eb) => {
-            let xp = ea >> 2, xs = ea & 3, yp = eb >> 2, ys = eb & 3;
-            if (clusterOf[xp] === clusterOf[yp]) return null;
-            let X = clusters[clusterOf[xp]], Y = clusters[clusterOf[yp]];
-            if (X.members.length < Y.members.length) {
-                [X, Y] = [Y, X];
-                [xp, yp] = [yp, xp];
-                [xs, ys] = [ys, xs];
-            }
-            const mx = memberOf[xp], my = memberOf[yp];
-            const dA = (xs + mx.rot) & 3;              // X'in bu kenarı hangi yöne bakıyor
-            const needRot = (dA + 2 - ys + 8) & 3;     // Y'nin karşı yöne bakması için gereken dönüş
-            const k = (needRot - my.rot + 8) & 3;      // Y kümesine uygulanacak 90° dönüş sayısı
-            const rotate = (r, c) => { for (let t = 0; t < k; t++) { const nr = c, nc = -r; r = nr; c = nc; } return [r, c]; };
-            const [yr, yc] = rotate(my.r, my.c);
-            const tr0 = mx.r + DR[dA] - yr;
-            const tc0 = mx.c + DC[dA] - yc;
-
-            const tm = new Array(Y.members.length);
-            for (let i = 0; i < tm.length; i++) {
-                const m = Y.members[i];
-                const [r, c] = rotate(m.r, m.c);
-                tm[i] = { pi: m.pi, r: r + tr0, c: c + tc0, rot: (m.rot + k) & 3 };
-            }
-            // Üst üste binme?
-            for (const m of tm) if (X.cells.has(cellKey(m.r, m.c))) return null;
-            // Yeni komşu olan tüm kenarlar uyuyor mu?
-            let sum = 0, nAdj = 0;
-            for (const m of tm) {
-                for (let d = 0; d < 4; d++) {
-                    const q = X.cells.get(cellKey(m.r + DR[d], m.c + DC[d]));
-                    if (!q) continue;
-                    const eP = m.pi * 4 + ((d - m.rot + 8) & 3);
-                    const eQ = q.pi * 4 + ((d + 2 - q.rot + 8) & 3);
-                    const rec = evalPair(eP, eQ);
-                    if (!isFinite(rec.total) || rec.total > ACCEPT_TOTAL || rec.shape > ACCEPT_SHAPE) return null;
-                    sum += rec.total; nAdj++;
-                }
-            }
-            // Düz kenarlar ve toplam boyut tutarlı mı?
-            const sy = clusterStats(tm, flatMask);
-            if (!sy.ok) return null;
-            const sx = X.st;
-            const st = {
-                minR: Math.min(sx.minR, sy.minR), maxR: Math.max(sx.maxR, sy.maxR),
-                minC: Math.min(sx.minC, sy.minC), maxC: Math.max(sx.maxC, sy.maxC),
-                fl: [null, null, null, null], ok: true
-            };
-            for (let d = 0; d < 4; d++) {
-                const a = sx.fl[d], b = sy.fl[d];
-                if (a !== null && b !== null && a !== b) return null;
-                st.fl[d] = a !== null ? a : b;
-            }
-            if (st.fl[0] !== null && st.minR < st.fl[0]) return null;
-            if (st.fl[2] !== null && st.maxR > st.fl[2]) return null;
-            if (st.fl[3] !== null && st.minC < st.fl[3]) return null;
-            if (st.fl[1] !== null && st.maxC > st.fl[1]) return null;
-            const h = st.maxR - st.minR + 1, w = st.maxC - st.minC + 1;
-            if (dimR) {
-                const fits = (h <= dimR && w <= dimC) || (h <= dimC && w <= dimR);
-                if (!fits) return null;
-            }
-            return { X, Y, tm, st, score: sum / nAdj, nAdj };
-        };
-
-        const commitPlan = (pl) => {
-            const { X, Y, tm, st } = pl;
-            for (let i = 0; i < tm.length; i++) {
-                const m = Y.members[i];
-                m.r = tm[i].r; m.c = tm[i].c; m.rot = tm[i].rot;
-                X.members.push(m);
-                X.cells.set(cellKey(m.r, m.c), m);
-                clusterOf[m.pi] = X.id;
-            }
-            X.st = st;
-            Y.alive = false;
-            Y.members = []; Y.cells = null;
-        };
-
-        const tryMerge = (ea, eb) => {
-            const pl = planMerge(ea, eb);
-            if (!pl) return false;
-            commitPlan(pl);
-            return true;
-        };
-
-        // Bir kenarın karşısındaki hücre doluysa kenar "kapanmıştır": artık rakip sayılmaz
-        const isClosed = (e) => {
-            const pi = e >> 2, m = memberOf[pi];
-            const d = ((e & 3) + m.rot) & 3;
-            return clusters[clusterOf[pi]].cells.has(cellKey(m.r + DR[d], m.c + DC[d]));
-        };
-
-        // Aşamalı birleştirme. Her aday, gerçekten yerleştirilmiş gibi puanlanır: yeni komşu olan
-        // TÜM kenarların uyumu hesaba katılır (çok kenarlı uyum tek kenara göre çok daha güvenilirdir).
-        // Bir adayın güveni, aynı kenar için çelişmeyen en iyi ALTERNATİFE göre oranıdır.
-        // Önce çok belirgin olanlar birleşir; kenarlar kapandıkça rakipler elenir ve belirsizler netleşir.
-        let merges = 0;
-        const gates = [0.55, 0.7, 0.85, 1.0, 1.2, Infinity];
-        const MULTI_GATE = 1.2;
-        const b1 = new Float32Array(E), b2 = new Float32Array(E);
-        const b1id = new Int32Array(E);
-        const mergeRounds = async () => {
-        for (let gi = 0; gi < gates.length; gi++) {
-            const gate = gates[gi];
-            let progress = true;
-            while (progress) {
-                progress = false;
-                b1.fill(Infinity); b2.fill(Infinity); b1id.fill(-1);
-                const plans = [];
-                for (let ea = 0; ea < E; ea++) {
-                    const la = cands[ea];
-                    if (!la.length || isClosed(ea)) continue;
-                    for (const x of la) {
-                        const eb = x.o;
-                        if (eb < ea || clusterOf[ea >> 2] === clusterOf[eb >> 2] || isClosed(eb)) continue;
-                        const pl = planMerge(ea, eb);
-                        if (!pl) continue;
-                        // Çok kenarlı uyum ek güven sağlar
-                        const sc = pl.score / (1 + 0.25 * (pl.nAdj - 1));
-                        const id = plans.length;
-                        plans.push({ a: ea, b: eb, sc, nAdj: pl.nAdj, sz: Math.min(pl.X.members.length, pl.Y.members.length) });
-                        for (const e of [ea, eb]) {
-                            if (sc < b1[e]) { b2[e] = b1[e]; b1[e] = sc; b1id[e] = id; }
-                            else if (sc < b2[e]) b2[e] = sc;
-                        }
-                    }
-                }
-                for (let id = 0; id < plans.length; id++) {
-                    const p = plans[id];
-                    const altA = b1id[p.a] === id ? b2[p.a] : b1[p.a];
-                    const altB = b1id[p.b] === id ? b2[p.b] : b1[p.b];
-                    const alt = Math.min(isFinite(altA) ? altA : 3, isFinite(altB) ? altB : 3);
-                    p.key = p.sc / (alt + 0.05);
-                }
-                plans.sort((p, q) => p.key - q.key || p.sc - q.sc);
-                // 1) Çok komşulu (>=2 kenar) yerleştirmeler çok güvenilir: hepsini önce uygula
-                let multi = 0;
-                for (const p of plans) {
-                    if (p.nAdj < 2) continue;
-                    if (p.key > MULTI_GATE) break;
-                    // İki büyük kümenin birleşimi bir sıra/sütun kayarsa yüzlerce parçayı bozar: daha fazla kanıt iste
-                    if (p.sz >= 4 && p.nAdj < 3 && p.key > 0.5) continue;
-                    if (tryMerge(p.a, p.b)) multi++;
-                }
-                if (multi) { merges += multi; progress = true; }
-                else {
-                    // 2) Tek kenarlı eklemeler riskli: yalnızca en emin olanlardan küçük bir grup ekle,
-                    //    sonra yeniden değerlendir (yeni eklenen parça çevresinde çok komşulu fırsatlar doğar)
-                    const singles = plans.filter(p => p.nAdj < 2 && p.key <= gate);
-                    const batch = Math.max(3, Math.ceil(singles.length * 0.05));
-                    let done = 0;
-                    for (const p of singles) {
-                        if (done >= batch) break;
-                        if (tryMerge(p.a, p.b)) { merges++; done++; progress = true; }
-                    }
-                }
-                if (await breathe(`Kör Çözücü: Parçalar birleştiriliyor (${N - merges} küme)`, 63 + (gi / gates.length) * 25, true)) return true;
-            }
-        }
-        return false;
-        };
-
-        // Yanlış duran bir parça, gerçek parçanın yerini kapatmış olabilir. Yeni bir yerleşim mevcut
-        // yerleşimden belirgin biçimde daha iyi uyuyorsa, yerindeki (en fazla 2) parçayı çıkarıp onun yerine geç.
-        const evictRepair = () => {
-            const alive = clusters.filter(c => c.alive).sort((p, q) => q.members.length - p.members.length);
-            if (alive.length < 2) return false;
-            const X = alive[0];
-            for (let yi = 1; yi < alive.length; yi++) {
-                const Y = alive[yi];
-                for (const my of Y.members) {
-                    for (let ys = 0; ys < 4; ys++) {
-                        const eY = my.pi * 4 + ys;
-                        if (edgeSide[eY].type === 0 || isClosed(eY)) continue;
-                        for (const cd of cands[eY]) {
-                            const eX = cd.o, xp = eX >> 2;
-                            if (clusterOf[xp] !== X.id) continue;
-                            const mx = memberOf[xp];
-                            const dA = ((eX & 3) + mx.rot) & 3;
-                            const needRot = (dA + 2 - ys + 8) & 3;
-                            const k = (needRot - my.rot + 8) & 3;
-                            const rotate = (r, c) => { for (let t = 0; t < k; t++) { const nr = c, nc = -r; r = nr; c = nc; } return [r, c]; };
-                            const [yr, yc] = rotate(my.r, my.c);
-                            const tr0 = mx.r + DR[dA] - yr, tc0 = mx.c + DC[dA] - yc;
-                            const tm = Y.members.map(m => { const [r, c] = rotate(m.r, m.c); return { pi: m.pi, r: r + tr0, c: c + tc0, rot: (m.rot + k) & 3 }; });
-                            const ev = new Set();
-                            for (const m of tm) { const q = X.cells.get(cellKey(m.r, m.c)); if (q) ev.add(q); }
-                            if (ev.size === 0 || ev.size > 2 || ev.has(mx)) continue;
-                            // Yeni yerleşimin uyumu
-                            let sNew = 0, nNew = 0, okNew = true;
-                            for (const m of tm) {
-                                for (let d = 0; d < 4; d++) {
-                                    const q = X.cells.get(cellKey(m.r + DR[d], m.c + DC[d]));
-                                    if (!q || ev.has(q)) continue;
-                                    const rec = evalPair(m.pi * 4 + ((d - m.rot + 8) & 3), q.pi * 4 + ((d + 2 - q.rot + 8) & 3));
-                                    if (!isFinite(rec.total) || rec.total > ACCEPT_TOTAL || rec.shape > ACCEPT_SHAPE) { okNew = false; break; }
-                                    sNew += rec.total; nNew++;
-                                }
-                                if (!okNew) break;
-                            }
-                            if (!okNew || nNew < 2) continue;
-                            // Çıkarılacak parçaların şimdiki uyumu
-                            let sOld = 0, nOld = 0;
-                            for (const w of ev) {
-                                for (let d = 0; d < 4; d++) {
-                                    const q = X.cells.get(cellKey(w.r + DR[d], w.c + DC[d]));
-                                    if (!q || ev.has(q)) continue;
-                                    const rec = evalPair(w.pi * 4 + ((d - w.rot + 8) & 3), q.pi * 4 + ((d + 2 - q.rot + 8) & 3));
-                                    sOld += isFinite(rec.total) ? rec.total : 9; nOld++;
-                                }
-                            }
-                            if (!nOld || sNew / nNew > 0.75 * (sOld / nOld)) continue;
-                            // Çıkarma sonrası düz kenar/boyut tutarlılığı
-                            const rest = X.members.filter(m => !ev.has(m)).concat(tm);
-                            const st = clusterStats(rest, flatMask);
-                            if (!st.ok) continue;
-                            if ((st.fl[0] !== null && st.minR < st.fl[0]) || (st.fl[2] !== null && st.maxR > st.fl[2]) ||
-                                (st.fl[3] !== null && st.minC < st.fl[3]) || (st.fl[1] !== null && st.maxC > st.fl[1])) continue;
-                            const h = st.maxR - st.minR + 1, w2 = st.maxC - st.minC + 1;
-                            if (dimR && !((h <= dimR && w2 <= dimC) || (h <= dimC && w2 <= dimR))) continue;
-
-                            // Uygula: çıkarılanlar tek başına kalır, Y yerine geçer
-                            for (const w of ev) {
-                                X.cells.delete(cellKey(w.r, w.c));
-                                X.members.splice(X.members.indexOf(w), 1);
-                                const nm = { pi: w.pi, r: 0, c: 0, rot: 0 };
-                                memberOf[w.pi] = nm;
-                                const cl = { id: clusters.length, members: [nm], cells: new Map([[cellKey(0, 0), nm]]), alive: true, st: null };
-                                cl.st = clusterStats(cl.members, flatMask);
-                                clusters.push(cl);
-                                clusterOf[w.pi] = cl.id;
-                            }
-                            for (let i = 0; i < tm.length; i++) {
-                                const m = Y.members[i];
-                                m.r = tm[i].r; m.c = tm[i].c; m.rot = tm[i].rot;
-                                X.members.push(m);
-                                X.cells.set(cellKey(m.r, m.c), m);
-                                clusterOf[m.pi] = X.id;
-                            }
-                            X.st = clusterStats(X.members, flatMask);
-                            Y.alive = false; Y.members = []; Y.cells = null;
-                            return true;
-                        }
-                    }
-                }
-            }
-            return false;
-        };
-
-        if (await mergeRounds()) return;
-        for (let rep = 0; rep < 40; rep++) {
-            if (clusters.filter(c => c.alive).length <= 1) break;
-            if (!evictRepair()) break;
-            if (await mergeRounds()) return;
-        }
-
-        // ---------- 5. Kalan kümeler için daha gevşek, kapsamlı arama ----------
-        for (let round = 0; round < N; round++) {
-            const alive = clusters.filter(c => c.alive);
-            if (alive.length <= 1) break;
-            const open = alive.map(cl => {
-                const list = [];
-                for (const m of cl.members) {
-                    for (let d = 0; d < 4; d++) {
-                        if (cl.cells.has(cellKey(m.r + DR[d], m.c + DC[d]))) continue;
-                        const s = (d - m.rot + 8) & 3;
-                        if (edgeSide[m.pi * 4 + s].type !== 0) list.push(m.pi * 4 + s);
-                    }
-                }
-                return list;
-            });
-            const cand = [];
-            for (let x = 0; x < alive.length; x++) {
-                for (let y = x + 1; y < alive.length; y++) {
-                    for (const ea of open[x]) {
-                        const sa = edgeSide[ea];
-                        for (const eb of open[y]) {
-                            const sb = edgeSide[eb];
-                            if (!sidesCanMeet(sa, sb)) continue;
-                            if (UPRIGHT_PIECES && (((ea & 3) - (eb & 3) + 4) & 3) !== 2) continue;
-                            const c = coarseShapeCost(sa, sb);
-                            if (c < 0.12) cand.push([ea, eb, c]);
-                        }
-                    }
-                }
-                if (await breathe('Kör Çözücü: Kalan parçalar aranıyor...', 90)) return;
-            }
-            cand.sort((p, q) => p[2] - q[2]);
-            let merged = false;
-            for (let i = 0; i < Math.min(cand.length, 400); i++) {
-                const [ea, eb] = cand[i];
-                const rec = evalPair(ea, eb);
-                if (!isFinite(rec.total) || rec.shape > ACCEPT_SHAPE) continue;
-                if (tryMerge(ea, eb)) { merged = true; merges++; break; }
-            }
-            if (!merged) break;
-        }
-        if (solverAbort) return;
-
-        // ---------- 6. Sonucu sahneye yerleştir ----------
-        const result = clusters.filter(c => c.alive).sort((a, b) => b.members.length - a.members.length);
-        const evenPitchX = pieceW, evenPitchY = pieceH;
-        const layouts = result.map(cl => {
-            const par = cl.members[0].rot & 1;
-            const pw = par ? evenPitchY : evenPitchX;
-            const ph = par ? evenPitchX : evenPitchY;
-            const st = cl.st;
-            return { cl, pw, ph, w: (st.maxC - st.minC + 1) * pw, h: (st.maxR - st.minR + 1) * ph };
-        });
-
-        // Birden fazla küme kaldıysa (çözülemeyen kısımlar) raflara diz
-        const gap = Math.max(pieceW, pieceH) * 0.6;
-        const totalArea = layouts.reduce((s, l) => s + l.w * l.h, 0);
-        const rowLimit = Math.max(layouts[0].w, Math.sqrt(totalArea) * 1.5);
-        let cx = 0, cy = 0, rowH = 0, maxX = 0;
-        for (const l of layouts) {
-            if (cx > 0 && cx + l.w > rowLimit) { cx = 0; cy += rowH + gap; rowH = 0; }
-            l.x0 = cx; l.y0 = cy;
-            cx += l.w + gap; rowH = Math.max(rowH, l.h);
-            maxX = Math.max(maxX, l.x0 + l.w);
-        }
-        const totalH = cy + rowH;
-        const offX = -maxX * 0.5, offY = -totalH * 0.5;
-
-        const targets = [];
-        layouts.forEach((l, gi) => {
-            const st = l.cl.st;
-            for (const m of l.cl.members) {
-                targets.push({
-                    p: P[m.pi],
-                    x: offX + l.x0 + (m.c - st.minC + 0.5) * l.pw,
-                    y: offY + l.y0 + (m.r - st.minR + 0.5) * l.ph,
-                    a: normalizeAngle(m.rot * Math.PI * 0.5),
-                    g: gi
-                });
-            }
-        });
-
-        groups = layouts.map((l, gi) => ({ id: gi, members: l.cl.members.map(m => P[m.pi]) }));
-        for (const t of targets) t.p.groupId = t.g;
-        updateStats();
-
-        // Parçaların yerine kayarak oturmasını göster
-        showToast('Kör Çözücü: Parçalar yerine yerleştiriliyor...', true, 95);
-        const starts = targets.map(t => ({ x: t.p.x, y: t.p.y, a: t.p.angle }));
-        const DUR = 900;
-        const t0 = performance.now();
-        for (;;) {
-            const f = Math.min(1, (performance.now() - t0) / DUR);
-            const e = f < 0.5 ? 4 * f * f * f : 1 - Math.pow(-2 * f + 2, 3) / 2;
-            for (let i = 0; i < targets.length; i++) {
-                const t = targets[i], s = starts[i];
-                t.p.x = s.x + (t.x - s.x) * e;
-                t.p.y = s.y + (t.y - s.y) * e;
-                t.p.angle = normalizeAngle(s.a + angleDiff(t.a, s.a) * e);
-            }
-            if (f >= 1) break;
-            await sleep(16);
-            if (solverAbort) return;
-        }
-        for (const t of targets) { t.p.x = t.x; t.p.y = t.y; t.p.angle = t.a; }
-
-        solverRunning = false;
-        solveBtnText.textContent = 'Kör Çözücü';
-        solveBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
-        solveBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-        updateStats();
-        resetCameraToFit();
-        if (groups.length === 1) {
-            showToast(`Kör Çözücü tamamlandı! ${N} parçanın tamamı birleştirildi.`, false, 100);
-        } else {
-            showToast(`Kör Çözücü: ${N} parça ${groups.length} grup halinde birleştirildi (kalanlar emin olunamadı).`, false, 100);
-        }
-        hideToast(4000);
-    }
-
-    // ---------------------------------------------------------
-    // 8. FARE, KLAVYE VE DOKUNMATİK ETKİLEŞİM OLAYLARI
-    // ---------------------------------------------------------
-    function resizeCanvas() {
-        canvas.width = window.innerWidth;
-        canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
-
-    canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-    canvas.addEventListener('mousedown', e => {
-        if (solverRunning) return;
-        pointer.isDown = true;
-        pointer.button = e.button;
-        pointer.dragStartScreenX = e.clientX;
-        pointer.dragStartScreenY = e.clientY;
-        const w = screenToWorld(e.clientX, e.clientY);
-        pointer.dragStartWorldX = w.x;
-        pointer.dragStartWorldY = w.y;
-
-        const hitPiece = findPieceAtWorld(w.x, w.y);
-
-        // Orta tuş veya Boşluk tuşu + Sol tık -> Pan
-        if (e.button === 1 || (e.button === 0 && (keysDown.has('Space') || !hitPiece))) {
-            pointer.mode = 'pan';
-            pointer.camStartX = camera.x;
-            pointer.camStartY = camera.y;
-            return;
-        }
-
-        if (hitPiece) {
-            const grp = groups.find(g => g.id === hitPiece.groupId);
-            bringGroupToFront(grp);
-            pointer.activeGroup = grp;
-            pointer.activePiece = hitPiece;
-
-            if (e.button === 0) {
-                // Sol tık -> Parçayı/Grubu sürükle
-                pointer.mode = 'dragPiece';
-            } else if (e.button === 2) {
-                // Sağ tık -> 0° - 360° serbest döndürme
-                pointer.mode = 'rotatePiece';
-                pointer.rotateStartAngle = Math.atan2(w.y - hitPiece.y, w.x - hitPiece.x);
-            }
-        }
-    });
-
-    window.addEventListener('mousemove', e => {
-        pointer.screenX = e.clientX;
-        pointer.screenY = e.clientY;
-        const w = screenToWorld(e.clientX, e.clientY);
-        pointer.worldX = w.x;
-        pointer.worldY = w.y;
-
-        if (!pointer.isDown) {
-            pointer.hoveredPiece = findPieceAtWorld(w.x, w.y);
-            canvas.style.cursor = pointer.hoveredPiece ? 'grab' : 'default';
-            return;
-        }
-
-        if (pointer.mode === 'pan') {
-            canvas.style.cursor = 'grabbing';
-            const dx = (e.clientX - pointer.dragStartScreenX) / camera.zoom;
-            const dy = (e.clientY - pointer.dragStartScreenY) / camera.zoom;
-            camera.x = pointer.camStartX - dx;
-            camera.y = pointer.camStartY - dy;
-        } else if (pointer.mode === 'dragPiece' && pointer.activeGroup) {
-            canvas.style.cursor = 'grabbing';
-            const dx = w.x - pointer.dragStartWorldX;
-            const dy = w.y - pointer.dragStartWorldY;
-            translateGroup(pointer.activeGroup, dx, dy);
-            pointer.dragStartWorldX = w.x;
-            pointer.dragStartWorldY = w.y;
-        } else if (pointer.mode === 'rotatePiece' && pointer.activeGroup && pointer.activePiece) {
-            canvas.style.cursor = 'crosshair';
-            const curAngle = Math.atan2(w.y - pointer.activePiece.y, w.x - pointer.activePiece.x);
-            const delta = curAngle - pointer.rotateStartAngle;
-            rotateGroupAround(pointer.activeGroup, pointer.activePiece.x, pointer.activePiece.y, delta);
-            pointer.rotateStartAngle = curAngle;
-        }
-    });
-
-    window.addEventListener('mouseup', () => {
-        if (pointer.isDown && (pointer.mode === 'dragPiece' || pointer.mode === 'rotatePiece') && pointer.activeGroup) {
-            tryMagneticSnap(pointer.activeGroup);
-        }
-        pointer.isDown = false;
-        pointer.mode = 'none';
-        pointer.activeGroup = null;
-        pointer.activePiece = null;
-    });
-
-    // İmleç Odaklı Zoom (Mouse Wheel)
-    canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        const zoomFactor = e.deltaY < 0 ? 1.12 : 1 / 1.12;
-        const newZoom = Math.max(camera.minZoom, Math.min(camera.maxZoom, camera.zoom * zoomFactor));
-
-        // İmlecin dünya üzerindeki konumunu sabit tut
-        const worldBefore = screenToWorld(e.clientX, e.clientY);
-        camera.zoom = newZoom;
-        const worldAfter = screenToWorld(e.clientX, e.clientY);
-
-        camera.x += worldBefore.x - worldAfter.x;
-        camera.y += worldBefore.y - worldAfter.y;
-    }, { passive: false });
-
-    // Klavye Kısayolları (Q / E ile serbest döndürme)
-    window.addEventListener('keydown', e => {
-        keysDown.add(e.code);
-        const targetPiece = pointer.activePiece || pointer.hoveredPiece;
-        if (targetPiece && !solverRunning) {
-            const grp = groups.find(g => g.id === targetPiece.groupId);
-            if (e.code === 'KeyQ') {
-                rotateGroupAround(grp, targetPiece.x, targetPiece.y, -Math.PI / 18); // -10°
-                tryMagneticSnap(grp);
-            } else if (e.code === 'KeyE') {
-                rotateGroupAround(grp, targetPiece.x, targetPiece.y, Math.PI / 18);  // +10°
-                tryMagneticSnap(grp);
-            }
-        }
-    });
-
-    window.addEventListener('keyup', e => {
-        keysDown.delete(e.code);
-    });
-
-    // UI Buton Olayları
-    pieceSlider.addEventListener('input', () => {
-        pieceNumber.value = pieceSlider.value;
-    });
-
-    pieceNumber.addEventListener('input', () => {
-        let val = parseInt(pieceNumber.value, 10);
-        if (isNaN(val)) return;
-        val = Math.max(1, Math.min(1000, val));
-        pieceSlider.value = val;
-    });
-
-    pieceNumber.addEventListener('change', () => {
-        let val = parseInt(pieceNumber.value, 10);
-        if (isNaN(val) || val < 1) val = 1;
-        if (val > 1000) val = 1000;
-        pieceNumber.value = val;
-        pieceSlider.value = val;
-    });
-
-    applyCutBtn.addEventListener('click', () => {
-        const count = Math.max(1, Math.min(1000, parseInt(pieceNumber.value, 10) || 24));
-        pieceNumber.value = count;
-        pieceSlider.value = count;
-        generatePuzzle(count);
-    });
-
-    scatterBtn.addEventListener('click', scatterPieces);
-    solveBtn.addEventListener('click', runBlindSolver);
-    resetCamBtn.addEventListener('click', resetCameraToFit);
-
-    imageInput.addEventListener('change', e => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-            const img = new Image();
-            img.onload = () => {
-                sourceImage = img;
-                const count = Math.max(1, Math.min(1000, parseInt(pieceNumber.value, 10) || 24));
-                generatePuzzle(count);
-            };
-            img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-    });
-
-    // ---------------------------------------------------------
-    // 9. RENDER DÖNGÜSÜ (ÇALIŞMA MASASI & PARÇALAR)
-    // ---------------------------------------------------------
-    function drawTableBackground() {
-        ctx.fillStyle = '#12151c';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Çalışma masası ızgara dokusu (zoom seviyesine duyarlı)
-        const baseStep = 80;
-        let step = baseStep;
-        while (step * camera.zoom < 24) step *= 4;
-        while (step * camera.zoom > 160) step /= 4;
-
-        const topLeft = screenToWorld(0, 0);
-        const bottomRight = screenToWorld(canvas.width, canvas.height);
-
-        const startX = Math.floor(topLeft.x / step) * step;
-        const startY = Math.floor(topLeft.y / step) * step;
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        for (let x = startX; x <= bottomRight.x; x += step) {
-            const sx = (x - camera.x) * camera.zoom + canvas.width * 0.5;
-            ctx.moveTo(sx, 0);
-            ctx.lineTo(sx, canvas.height);
-        }
-        for (let y = startY; y <= bottomRight.y; y += step) {
-            const sy = (y - camera.y) * camera.zoom + canvas.height * 0.5;
-            ctx.moveTo(0, sy);
-            ctx.lineTo(canvas.width, sy);
-        }
-        ctx.stroke();
-    }
-
-    function renderLoop() {
-        // Sürekli Q/E basılı tutulursa akıcı döndür
-        const targetPiece = pointer.activePiece || pointer.hoveredPiece;
-        if (targetPiece && !solverRunning && (keysDown.has('KeyQ') || keysDown.has('KeyE'))) {
-            const grp = groups.find(g => g.id === targetPiece.groupId);
-            if (grp) {
-                const spd = 0.035;
-                if (keysDown.has('KeyQ')) rotateGroupAround(grp, targetPiece.x, targetPiece.y, -spd);
-                if (keysDown.has('KeyE')) rotateGroupAround(grp, targetPiece.x, targetPiece.y, spd);
-            }
-        }
-
-        drawTableBackground();
-
-        ctx.save();
-        ctx.translate(canvas.width * 0.5, canvas.height * 0.5);
-        ctx.scale(camera.zoom, camera.zoom);
-        ctx.translate(-camera.x, -camera.y);
-
-        // Görünür alan sınırları (Frustum Culling — 1000 parça performansı için)
-        const margin = Math.max(pieceW, pieceH) * 1.5;
-        const viewLeft = camera.x - (canvas.width * 0.5) / camera.zoom - margin;
-        const viewRight = camera.x + (canvas.width * 0.5) / camera.zoom + margin;
-        const viewTop = camera.y - (canvas.height * 0.5) / camera.zoom - margin;
-        const viewBottom = camera.y + (canvas.height * 0.5) / camera.zoom + margin;
-
-        for (let i = 0; i < pieces.length; i++) {
-            const p = pieces[i];
-            if (p.x < viewLeft || p.x > viewRight || p.y < viewTop || p.y > viewBottom) continue;
-
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.angle);
-
-            // Tutulan parça için hafif yükselme gölgesi
-            if (pointer.activeGroup && pointer.activeGroup.id === p.groupId) {
-                ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-                ctx.shadowBlur = 18 / camera.zoom;
-                ctx.shadowOffsetX = 6 / camera.zoom;
-                ctx.shadowOffsetY = 8 / camera.zoom;
-            }
-
-            ctx.drawImage(p.canvas, -p.boxW * 0.5, -p.boxH * 0.5);
-            ctx.restore();
-        }
-
-        // Döndürme modundayken açı kılavuz halkası çiz
-        if (pointer.mode === 'rotatePiece' && pointer.activePiece) {
-            const ap = pointer.activePiece;
-            ctx.save();
-            ctx.translate(ap.x, ap.y);
-            ctx.strokeStyle = 'rgba(59, 130, 246, 0.75)';
-            ctx.lineWidth = 2 / camera.zoom;
-            ctx.setLineDash([6 / camera.zoom, 4 / camera.zoom]);
-            ctx.beginPath();
-            ctx.arc(0, 0, ap.radius * 0.9, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        ctx.restore();
-        requestAnimationFrame(renderLoop);
-    }
-
-    // Başlangıç
-    window.onload = () => {
-        sourceImage = createDefaultImage();
-        generatePuzzle(24);
-        renderLoop();
-    };
-    </script>
 </body>
 </html>
