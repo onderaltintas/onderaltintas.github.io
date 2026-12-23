@@ -203,7 +203,8 @@ const recipes = [
   { title: "Şiveydiz - Annem yaptı", desc: "Gaziantep mutfağının en özel şifa kaynaklarından biri; kuzu eti, taze sarımsak ve süzme yoğurdun muazzam birlikteliği.", path: "/Şiveydiz/", image: "./Şiveydiz/gorsel.jpg" },
   { title: "Gurme Üç Peynirli Sıcak Sandviç", desc: "Rokforun keskinliği, Gouda'nın gövdesi ve eski kaşarın yoğunluğuyla, tavada kapak altında pişen sofistike bir lezzet şöleni..", path: "/Üç-Peynirli-Sıcak-Sandviç/", image: "./Üç-Peynirli-Sıcak-Sandviç/gorsel.jpg" },
   { title: "Pastırmalı ve Rokforlu Tagliatelle", desc: "Krema kullanılmadan, makarnanın kendi nişastalı suyuyla bağlanan; rokforun keskin karakterinin, pastırmanın isli tuzu ve cevizin çıtırlığı ile dengelendiği sofistike bir tabak.", path: "/Pastırmalı-ve-Rokforlu-Taglietelle/", image: "./Pastırmalı-ve-Rokforlu-Taglietelle/gorsel.jpg" },
-  { title: "Kuzu Kuşbaşılı ve Rokforlu Ekmeküstü.", desc: "Ekşi mayalı çıtır baget üzerinde; mühürlenmiş kuzu kuşbaşı, karamelize soğan, domates ve rokfor peynirinin dengeli buluşması.", path: "/Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/", image: "./Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/gorsel.jpg" }
+  { title: "Kuzu Kuşbaşılı ve Rokforlu Ekmeküstü.", desc: "Ekşi mayalı çıtır baget üzerinde; mühürlenmiş kuzu kuşbaşı, karamelize soğan, domates ve rokfor peynirinin dengeli buluşması.", path: "/Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/", image: "./Kuzu-Kuşbaşılı-ve-Rokforlu-Ekmeküstü/gorsel.jpg" },
+  { title: "Kuzu Göbeği Mantarlı ve Mavi Peynirli Çırpılmış Yumurta", desc: "Kıtır ekşi mayalı baget üzerinde; kuzu göbeği mantarının aromatik suyu, ceviz ve mavi peynirle ağır ateşte pişirilmiş çırpılmış yumurta.", path: "/Kuzu-Göbeği-Mantarlı-ve-Mavi-Peynirli-Çırpılmış-Yumurta/", image: "./Kuzu-Göbeği-Mantarlı-ve-Mavi-Peynirli-Çırpılmış-Yumurta/6.jpg" }
 ];
 
 const listView = document.getElementById("listView");
@@ -273,7 +274,6 @@ function copyShareLink() {
   });
 }
 
-// Tarayıcı geri tuşu kontrolü
 window.addEventListener('popstate', (event) => {
   const urlParams = new URLSearchParams(window.location.search);
   const sharedRecipe = urlParams.get('shared');
@@ -290,7 +290,6 @@ window.addEventListener('popstate', (event) => {
   }
 });
 
-// Sayfa yüklendiğinde parametre kontrolü
 window.addEventListener('DOMContentLoaded', () => {
   const urlParams = new URLSearchParams(window.location.search);
   const sharedRecipe = urlParams.get('shared');
