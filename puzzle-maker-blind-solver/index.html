@@ -733,6 +733,23 @@
             workW = Math.round(workH * imgAspect);
         }
 
+        // Çok parçalı bulmacada parçalar küçülür; kesim çizgisi vektör olduğundan, parça tuvallerini
+        // kaynak görselden büyük çizmek kenar şeklini netleştirir (kör çözücü şekilleri ayırt edebilsin).
+        // Küçük/düşük çözünürlüklü görseller (mesajlaşma, ekran görüntüsü) için bu özellikle önemli.
+        const MIN_PIECE_PX = 44;        // parçanın en küçük kenarı için hedef
+        const MAX_WORK_SIDE = 3200;     // bellek sınırı (mobil tarayıcı canvas limitlerine uygun)
+        {
+            const minSide = Math.min(workW / cols, workH / rows);
+            if (minSide < MIN_PIECE_PX) {
+                let k = MIN_PIECE_PX / minSide;
+                k = Math.min(k, MAX_WORK_SIDE / Math.max(workW, workH));
+                if (k > 1) {
+                    workW = Math.round(workW * k);
+                    workH = Math.round(workH * k);
+                }
+            }
+        }
+
         const scaledCanvas = document.createElement('canvas');
         scaledCanvas.width = workW;
         scaledCanvas.height = workH;
